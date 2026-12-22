@@ -8,6 +8,7 @@ from src.exceptions.http_exceptions import CredentialsException
 from src.schemas.auth import Token, VerifyTokenResponse
 from src.services.auth import AuthService
 from src.utils.enums import UserPermissionsEnum
+from src.utils.rate_limits import LOGIN
 
 router = APIRouter()
 
@@ -18,6 +19,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
 async def login_for_access_token(
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
 ) -> Token:
+    LOGIN.consume(form_data.username.strip().lower())
     user: Union[User, None] = await AuthService.authenticate_user(
         form_data.username, form_data.password
     )

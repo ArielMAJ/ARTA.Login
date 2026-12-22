@@ -61,7 +61,7 @@ class LoggerMiddleware(BaseHTTPMiddleware):
         response.body_iterator = iterate_in_threadpool(iter(res_body))
         res_body_decoded = (
             res_body[0].decode()
-            if self._should_log_output_body(request, res_body)
+            if self._should_log_output_body(request, response, res_body)
             else self.BODY_IGNORED
         )
 
@@ -71,7 +71,10 @@ class LoggerMiddleware(BaseHTTPMiddleware):
         )
         return response
 
-    def _should_log_output_body(self, request: Request, res_body):
+    def _should_log_output_body(self, request: Request, response, res_body):
+        # Validation errors repeat the input, which can have a password
+        if response.status_code == 422 and not self._should_log_input_body(request):
+            return False
         return res_body and not self._should_ignore_method_and_path(
             request.method,
             request.url.path,
