@@ -7,6 +7,7 @@ from src.exceptions.http_exceptions import InvalidPermissionLevelException
 from src.schemas.user import UserCreate, UserOut
 from src.services.auth import AuthService
 from src.services.user_service import UserService
+from src.utils.rate_limits import register_limit_dependency
 
 router = APIRouter()
 
@@ -59,7 +60,11 @@ async def get_user(
     return await UserService().get_user(user_id)
 
 
-@router.post("/register", response_model=UserOut)
+@router.post(
+    "/register",
+    response_model=UserOut,
+    dependencies=[Depends(register_limit_dependency)],
+)
 async def create_default_user(user: UserCreate):
     """
     Create a new default user.
