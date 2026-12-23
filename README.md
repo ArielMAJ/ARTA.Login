@@ -104,7 +104,7 @@ Optional. With [ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notificatio
 - A link works once, for 24 hours to confirm and 1 hour to reset. Asking for another one cancels it.
 - `GET /user/me` says if the email is confirmed. Deciding what that changes is up to each app.
 
-On Vercel, each new version updates the database by itself before its first request.
+On Vercel, each new version updates the database by itself before its first request. Only in production and in the `dev` branch: the previews of other branches can share the database of production, so they never change it.
 
 ## Testing
 
