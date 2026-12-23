@@ -5,7 +5,33 @@ from src.schemas.user_type import UserTypeOut
 from src.utils.auth_util import get_password_hash
 
 
-class UserCreate(BaseModel):
+class PasswordRules(BaseModel):
+    password: str = Field(
+        ...,
+        min_length=8,
+        max_length=128,
+        description="Password must be between 8 and 128 characters, include at least"
+        " one uppercase letter, one lowercase letter, one number, and one special "
+        "character",
+        examples=["P@ssw0rd", "S3cure!Password"],
+    )
+
+    @field_validator("password", mode="before")
+    def strip_password(cls, password: str) -> str:
+        return password.strip()
+
+    @field_validator("password", mode="before")
+    def validate_password(cls, password: str) -> str:
+        if not any(char.isalpha() for char in password):
+            raise ValueError("Password must contain at least one letter.")
+        if not any(char.isdigit() for char in password):
+            raise ValueError("Password must contain at least one number.")
+        if not any(char in "@$!%*?&" for char in password):
+            raise ValueError("Password must contain at least one special character.")
+        return password
+
+
+class UserCreate(PasswordRules):
     name: str = Field(
         ...,
         min_length=3,
@@ -19,33 +45,14 @@ class UserCreate(BaseModel):
         max_length=255,
         description="Email must be a valid email address",
     )
-    password: str = Field(
-        ...,
-        min_length=8,
-        max_length=128,
-        description="Password must be between 8 and 128 characters, include at least"
-        " one uppercase letter, one lowercase letter, one number, and one special "
-        "character",
-        examples=["P@ssw0rd", "S3cure!Password"],
-    )
 
-    @field_validator("name", "password", "email", mode="before")
+    @field_validator("name", "email", mode="before")
     def strip_field(cls, field: str) -> str:
         return field.strip()
 
     @field_serializer("password")
     def hash_password(self, password: str) -> str:
         return get_password_hash(password)
-
-    @field_validator("password", mode="before")
-    def validate_password(cls, password: str) -> str:
-        if not any(char.isalpha() for char in password):
-            raise ValueError("Password must contain at least one letter.")
-        if not any(char.isdigit() for char in password):
-            raise ValueError("Password must contain at least one number.")
-        if not any(char in "@$!%*?&" for char in password):
-            raise ValueError("Password must contain at least one special character.")
-        return password
 
     @field_validator("name", mode="before")
     def validate_name(cls, name: str) -> str:
@@ -63,6 +70,7 @@ class UserCreate(BaseModel):
 class UserOut(BaseDBSchema):
     name: str
     email: str
+    is_email_confirmed: bool
 
 
 class UserPermissionsOut(UserOut):

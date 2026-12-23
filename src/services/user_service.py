@@ -2,13 +2,16 @@ from typing import List, Union
 
 from loguru import logger
 
+from src.configs.envs import Config
 from src.database.models.user_types import UserType
 from src.database.models.users import User
 from src.exceptions.http_exceptions import (
+    EmailNotSentException,
     NotFoundException,
     UserAlreadyRegistereException,
 )
 from src.schemas.user import UserCreate
+from src.services.email_link_service import EmailLinkService
 from src.utils.enums import UserTypeEnum
 
 
@@ -54,7 +57,18 @@ class UserService:
         if not user_type:
             raise NotFoundException(UserType)
         logger.info(f"{user_type.id=}; {user_type.title=}; {user_type.description=}")
-        return await User.new(user_type_id=user_type.id, **user.model_dump())
+        emails = Config.NOTIFICATIONS.ENABLED
+        created = await User.new(
+            user_type_id=user_type.id,
+            is_email_confirmed=not emails,
+            **user.model_dump(),
+        )
+        if emails:
+            try:
+                await EmailLinkService.send_confirmation(created)
+            except EmailNotSentException:
+                pass  # The account exists, and can ask for another email
+        return created
 
     async def update_user(self, user_id: int, updated_user: UserCreate):
         """
@@ -68,6 +82,10 @@ class UserService:
             User: The updated User object.
         """
         user: User = await self.get_user(user_id)
+        if Config.NOTIFICATIONS.ENABLED and user.email != updated_user.email:
+            # Nobody confirmed the new one, and the old one can't change this account
+            await EmailLinkService.forget_links(user_id)
+            await user.update(is_email_confirmed=False)
         return await user.update(**updated_user.model_dump())
 
     async def delete_user(self, user_id: int):
