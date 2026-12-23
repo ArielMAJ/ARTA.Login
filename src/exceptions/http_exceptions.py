@@ -52,3 +52,43 @@ class InvalidPermissionLevelException(HTTPException):
             status_code=status.HTTP_403_FORBIDDEN,
             detail=[{"msg": "Invalid level of permissions"}],
         )
+
+
+class InvalidLinkException(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=[
+                {
+                    "msg": "This link was already used or is too old. Ask for another one."
+                }
+            ],
+        )
+
+
+class EmailsNotAvailableException(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=[{"msg": "This system can't send emails."}],
+        )
+
+
+class EmailNotSentException(HTTPException):
+    def __init__(self, too_many: bool = False):
+        super().__init__(
+            status_code=(
+                status.HTTP_429_TOO_MANY_REQUESTS
+                if too_many
+                else status.HTTP_503_SERVICE_UNAVAILABLE
+            ),
+            detail=[
+                {
+                    "msg": (
+                        "Too many emails were sent. Try again later."
+                        if too_many
+                        else "The email could not be sent. Try again soon."
+                    )
+                }
+            ],
+        )

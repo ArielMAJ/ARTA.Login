@@ -89,6 +89,23 @@ These steps assume you have `make` installed. If you don't have it, copy and run
    - The FastAPI server will be available at `http://localhost:3000`.
    - API documentation can be accessed at `http://localhost:3000/docs`.
 
+## Emails
+
+Optional. With [ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notifications) running and the last settings of `.env.example`, people confirm their emails and can choose a new password:
+
+| Endpoint | What |
+| --- | --- |
+| `POST /auth/email-confirmation` | Sends another link to confirm. New accounts get the first one by themselves |
+| `POST /auth/email-confirmation/confirm` | Confirms, with the token of the link |
+| `POST /auth/password-reset` | Sends a link. The answer never says if the account exists |
+| `POST /auth/password-reset/confirm` | Changes the password, and ends every session |
+
+- The links open `APP_URL`, at `/confirm-email#token=...` or `/reset-password#token=...`. The page sends the token back here.
+- A link works once, for 24 hours to confirm and 1 hour to reset. Asking for another one cancels it.
+- `GET /user/me` says if the email is confirmed. Deciding what that changes is up to each app.
+
+On Vercel, each new version updates the database by itself before its first request. Only in production and in the `dev` branch: the previews of other branches can share the database of production, so they never change it.
+
 ## Testing
 
 Running automated tests:

@@ -5,10 +5,11 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
 from src.database.models.users import User
 from src.exceptions.http_exceptions import CredentialsException
-from src.schemas.auth import Token, VerifyTokenResponse
+from src.schemas.auth import EmailIn, LinkToken, NewPassword, Token, VerifyTokenResponse
 from src.services.auth import AuthService
+from src.services.email_link_service import EmailLinkService
 from src.utils.enums import UserPermissionsEnum
-from src.utils.rate_limits import LOGIN
+from src.utils.rate_limits import CONFIRMATION, LOGIN, RESET
 
 router = APIRouter()
 
@@ -25,7 +26,9 @@ async def login_for_access_token(
     )
     if not user:
         raise CredentialsException()
-    access_token, expires_at = AuthService.create_access_token(data={"sub": user.email})
+    access_token, expires_at = AuthService.create_access_token(
+        data={"sub": user.email, "ver": user.session_version}
+    )
     return Token(access_token=access_token, token_type="bearer", expires_at=expires_at)
 
 
@@ -45,3 +48,33 @@ async def verify_token(
             reason=f"Missing permission(s): {', '.join(missing)}",
         )
     return VerifyTokenResponse(valid=True)
+
+
+@router.post("/email-confirmation", status_code=204)
+async def send_email_confirmation(
+    user: Annotated[User, Depends(AuthService.get_current_active_user)],
+) -> None:
+    """Sends another link to confirm the email. The previous one stops working."""
+    CONFIRMATION.consume(str(user.id))
+    await EmailLinkService.send_confirmation(user)
+
+
+@router.post("/email-confirmation/confirm", status_code=204)
+async def confirm_email(link: LinkToken) -> None:
+    await EmailLinkService.confirm(link.token)
+
+
+@router.post("/password-reset", status_code=204)
+async def request_password_reset(request: EmailIn) -> None:
+    """
+    Sends a link to choose a new password. The answer is the same whether or not there
+    is an account with this email.
+    """
+    RESET.consume(request.email)
+    await EmailLinkService.request_reset(request.email)
+
+
+@router.post("/password-reset/confirm", status_code=204)
+async def reset_password(new: NewPassword) -> None:
+    """Changes the password and ends every session."""
+    await EmailLinkService.reset(new.token, new.password)

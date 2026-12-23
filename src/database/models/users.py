@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING, Union
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import ForeignKey, String, text, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from typing_extensions import Self
 
@@ -26,6 +26,15 @@ class User(ModelBase):
 
     is_blocked: Mapped[bool] = mapped_column(default=False, nullable=False)
 
+    is_email_confirmed: Mapped[bool] = mapped_column(
+        default=True, server_default=true(), nullable=False
+    )
+
+    session_version: Mapped[int] = mapped_column(
+        default=0, server_default=text("0"), nullable=False
+    )
+    """Goes in the tokens. Changing it ends every session."""
+
     user_type_id: Mapped[int] = mapped_column(
         ForeignKey("user_types.id"), nullable=False, index=True
     )
@@ -35,6 +44,15 @@ class User(ModelBase):
     @classmethod
     async def get_by_email(cls, email: str) -> Union[Self, None]:
         return await cls.get(cls.email == email)
+
+    @property
+    def can_enter(self) -> bool:
+        return (
+            not self.deleted_at
+            and not self.is_blocked
+            and self.is_active
+            and self.user_type_data.can_login
+        )
 
     @property
     def user_type_title(self) -> UserTypeEnum:

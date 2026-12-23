@@ -111,6 +111,21 @@ class AuthConfig:
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES"))
 
 
+class NotificationsConfig:
+    """
+    ARTA.Notifications, which sends emails. Without it accounts don't need to confirm
+    their emails.
+    """
+
+    URL: str = os.getenv("NOTIFICATIONS_URL", "").rstrip("/")
+    API_KEY: str = os.getenv("NOTIFICATIONS_API_KEY", "")
+    BYPASS_SECRET: str = os.getenv("NOTIFICATIONS_BYPASS_SECRET", "")
+    """Opens Vercel's protection of the service. Only needed on Vercel."""
+    APP_URL: str = os.getenv("APP_URL", "").rstrip("/")
+    """Site with the pages that the links of the emails open"""
+    ENABLED: bool = bool(URL and API_KEY and APP_URL)
+
+
 class Config:
     """Base configuration."""
 
@@ -138,7 +153,15 @@ class Config:
         os.getenv("LOGGER_IGNORE_OUTPUT_BODY_PATHS", "POST:/auth/token")
     )
 
+    PRIVATE_BODY_PATHS = (
+        ("POST", "/auth/password-reset"),
+        ("POST", "/auth/password-reset/confirm"),
+        ("POST", "/auth/email-confirmation/confirm"),
+    )
+    """Never in the log, whatever the settings say"""
+
     DATABASE: DatabaseConfig = DatabaseConfig()
+    NOTIFICATIONS: NotificationsConfig = NotificationsConfig()
     AUTH: AuthConfig = AuthConfig()
 
 
