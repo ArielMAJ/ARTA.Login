@@ -11,8 +11,7 @@ class PasswordRules(BaseModel):
         min_length=8,
         max_length=128,
         description="Password must be between 8 and 128 characters, include at least"
-        " one uppercase letter, one lowercase letter, one number, and one special "
-        "character",
+        " one letter, one number, and one symbol",
         examples=["P@ssw0rd", "S3cure!Password"],
     )
 
@@ -26,8 +25,8 @@ class PasswordRules(BaseModel):
             raise ValueError("Password must contain at least one letter.")
         if not any(char.isdigit() for char in password):
             raise ValueError("Password must contain at least one number.")
-        if not any(char in "@$!%*?&" for char in password):
-            raise ValueError("Password must contain at least one special character.")
+        if all(char.isalnum() or char.isspace() for char in password):
+            raise ValueError("Password must contain at least one symbol.")
         return password
 
 
