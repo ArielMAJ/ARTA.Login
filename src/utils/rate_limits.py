@@ -5,6 +5,7 @@ the numbers are per instance.
 
 import os
 import time
+from hashlib import sha256
 
 from fastapi import HTTPException, Request, status
 
@@ -53,6 +54,8 @@ LOGIN = RateLimit(30, 15 * 60)
 """Tries to log in to one account, whoever is trying"""
 REGISTER = RateLimit(200, 60 * 60)
 """New accounts, whoever is creating them"""
+PASSWORD = RateLimit(10, 15 * 60)
+"""One person writing the current password to change the account"""
 RESET = RateLimit(5, 60 * 60)
 """Asking to reset the password of one email, with or without an account"""
 CONFIRMATION = RateLimit(5, 60 * 60)
@@ -62,7 +65,10 @@ REQUESTS = RateLimit(600)
 
 
 def requests_limit_dependency(request: Request) -> None:
-    REQUESTS.consume(request.headers.get("authorization") or address_of(request))
+    session = request.headers.get("authorization")
+    # The session itself isn't kept, and a long one doesn't fill the memory
+    key = sha256(session.encode()).hexdigest() if session else address_of(request)
+    REQUESTS.consume(key)
 
 
 def register_limit_dependency() -> None:

@@ -21,6 +21,8 @@ class PasswordRules(BaseModel):
 
     @field_validator("password", mode="before")
     def validate_password(cls, password: str) -> str:
+        if "\0" in password:
+            raise ValueError("Password can't have this character.")
         if not any(char.isalpha() for char in password):
             raise ValueError("Password must contain at least one letter.")
         if not any(char.isdigit() for char in password):
@@ -64,6 +66,15 @@ class UserCreate(PasswordRules):
     @field_validator("email", mode="before")
     def email_parser(cls, email: str) -> str:
         return email.strip().lower()
+
+
+class UserUpdate(UserCreate):
+    current_password: str | None = Field(
+        None,
+        max_length=128,
+        description="Needed to change your own account, so that a stolen session isn't "
+        "enough to take it",
+    )
 
 
 class UserRegister(UserCreate):
