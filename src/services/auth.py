@@ -3,6 +3,7 @@ from typing import Annotated, Union
 
 import jwt
 from fastapi import Depends
+from fastapi.concurrency import run_in_threadpool
 from fastapi.security import OAuth2PasswordBearer
 from loguru import logger
 
@@ -12,8 +13,11 @@ from src.exceptions.http_exceptions import (
     CredentialsException,
     InvalidPermissionLevelException,
 )
-from src.schemas.auth import TokenData
-from src.utils.auth_util import get_password_hash, verify_password
+from src.utils.auth_util import (
+    get_password_hash,
+    needs_new_hash,
+    verify_password_of,
+)
 from src.utils.enums import UserTypeEnum
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
@@ -21,24 +25,17 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
 
 class AuthService:
     @staticmethod
-    def verify_password(plain_password, hashed_password):
-        return verify_password(plain_password, hashed_password)
-
-    @staticmethod
-    def get_password_hash(password):
-        return get_password_hash(password)
-
-    @staticmethod
     async def authenticate_user(username: str, password: str):
-        logger.info(f"Authenticating user: {username=}")
         user: Union[User, None] = await User.get_by_email(username)
-        if not user:
-            logger.info(f"User not found: {username=}")
+        right = await verify_password_of(password, user.password if user else None)
+        if not right or not user.can_enter:
+            logger.warning(f"Login refused: user={user.id if user else None}")
             return False
-        logger.info(f"{user.id=}")
-        if not AuthService.verify_password(password, user.password):
-            logger.info(f"Password mismatch for user: {username=}")
-            return False
+        if needs_new_hash(user.password):
+            await user.update(
+                password=await run_in_threadpool(get_password_hash, password)
+            )
+        logger.info(f"Logged in: {user.id=}")
         return user
 
     @staticmethod
@@ -59,18 +56,21 @@ class AuthService:
     async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
         try:
             payload = jwt.decode(
-                token, Config.AUTH.SECRET_KEY, algorithms=[Config.AUTH.ALGORITHM]
+                token,
+                Config.AUTH.SECRET_KEY,
+                algorithms=[Config.AUTH.ALGORITHM],
+                options={"require": ["exp", "sub", "uid"]},
             )
-            username: Union[str, None] = payload.get("sub")
-            if username is None:
-                raise CredentialsException()
-            token_data = TokenData(email=username)
             # Tokens from before sessions had versions are like the first version
             session_version = payload.get("ver", 0)
         except jwt.InvalidTokenError:
             raise CredentialsException()
-        user: Union[User, None] = await User.get_by_email(token_data.email)
-        if user is None or user.session_version != session_version:
+        user: Union[User, None] = await User.get_by_id(payload["uid"])
+        if (
+            user is None
+            or user.email != payload["sub"]
+            or user.session_version != session_version
+        ):
             raise CredentialsException()
         return user
 

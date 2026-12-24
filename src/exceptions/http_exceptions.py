@@ -54,6 +54,14 @@ class InvalidPermissionLevelException(HTTPException):
         )
 
 
+class WrongPasswordException(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=[{"msg": "Your current password is wrong."}],
+        )
+
+
 class InvalidLinkException(HTTPException):
     def __init__(self):
         super().__init__(

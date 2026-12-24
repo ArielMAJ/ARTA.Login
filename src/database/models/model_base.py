@@ -11,6 +11,10 @@ from sqlalchemy.sql import ColumnExpressionArgument
 from typing_extensions import Self
 
 
+def _now() -> datetime.datetime:
+    return datetime.datetime.now(datetime.UTC)
+
+
 class ModelBase(DeclarativeBase):
     __abstract__ = True
 
@@ -22,14 +26,14 @@ class ModelBase(DeclarativeBase):
     )
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True),
-        default=datetime.datetime.now(datetime.UTC),
+        default=_now,
         nullable=False,
     )
     updated_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True),
-        default=datetime.datetime.now(datetime.UTC),
+        default=_now,
         nullable=False,
-        onupdate=datetime.datetime.now(datetime.UTC),
+        onupdate=_now,
     )
     deleted_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), nullable=True

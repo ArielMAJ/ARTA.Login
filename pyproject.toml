@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "fastapi-backend-template"
-version = "2.2.1"
+version = "2.3.0"
 description = "A FastAPI backend template."
 authors = ["ArielMAJ <ariel.maj@hotmail.com>"]
 readme = "README.md"
@@ -8,19 +8,19 @@ license = "MIT"
 
 [tool.poetry.dependencies]
 python = "^3.12"
-fastapi = "^0.115.12"
-uvicorn = {extras = ["standard"], version = "^0.34.2"}
+fastapi = "^0.168.4"
+uvicorn = {extras = ["standard"], version = "^0.58.0"}
 loguru = "^0.7.3"
 httpx = "^0.28.1"
-fastapi-cache2 = "^0.2.2"
-alembic = "^1.15.2"
-sqlalchemy = {extras = ["asyncio"], version = "^2.0.40"}
-asyncpg = "^0.30.0"
+alembic = "^1.20"
+sqlalchemy = {extras = ["asyncio"], version = "~2.0.51"}
+asyncpg = "^0.32.0"
 fastapi-async-sqlalchemy = "^0.6.1"
 psycopg = "^3.2.9"
-pyjwt = "^2.10.1"
-passlib = {extras = ["bcrypt"], version = "^1.7.4"}
-python-multipart = "^0.0.20"
+pyjwt = "^2.15"
+bcrypt = "^5.0"
+argon2-cffi = "^25.1"
+python-multipart = "^0.0.37"
 pydantic = {extras = ["email"], version = "^2.11.4"}
 
 

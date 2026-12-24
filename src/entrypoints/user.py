@@ -3,11 +3,15 @@ from typing import Annotated, List
 from fastapi import APIRouter, Depends
 
 from src.database.models.users import User
-from src.exceptions.http_exceptions import InvalidPermissionLevelException
-from src.schemas.user import UserCreate, UserOut, UserRegister
+from src.exceptions.http_exceptions import (
+    InvalidPermissionLevelException,
+    WrongPasswordException,
+)
+from src.schemas.user import UserOut, UserRegister, UserUpdate
 from src.services.auth import AuthService
 from src.services.user_service import UserService
-from src.utils.rate_limits import register_limit_dependency
+from src.utils.auth_util import verify_password_of
+from src.utils.rate_limits import PASSWORD, register_limit_dependency
 
 router = APIRouter()
 
@@ -82,7 +86,7 @@ async def create_default_user(user: UserRegister):
 async def update_user(
     current_user: Annotated[User, Depends(AuthService.get_current_active_user)],
     user_id: int,
-    user: UserCreate,
+    user: UserUpdate,
 ) -> None:
     """
     Update a user by ID.
@@ -95,9 +99,15 @@ async def update_user(
         User: The updated User object.
     """
     if current_user.id == user_id and current_user.can_update_own:
+        PASSWORD.consume(str(user_id))
+        if not await verify_password_of(
+            user.current_password or "", current_user.password
+        ):
+            raise WrongPasswordException()
         return await UserService().update_user(user_id, user)
     if not current_user.can_update_all:
         raise InvalidPermissionLevelException()
+    await UserService().require_below(current_user, user_id)
     return await UserService().update_user(user_id, user)
 
 
@@ -116,4 +126,5 @@ async def delete_user(
         return await UserService().delete_user(user_id)
     if not current_user.can_delete_all:
         raise InvalidPermissionLevelException()
+    await UserService().require_below(current_user, user_id)
     return await UserService().delete_user(user_id)
