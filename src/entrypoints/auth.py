@@ -13,6 +13,8 @@ from src.utils.rate_limits import CONFIRMATION, LOGIN, RESET
 
 router = APIRouter()
 
+MAX_EMAIL_LENGTH = 255
+
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
 
 
@@ -20,14 +22,18 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
 async def login_for_access_token(
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
 ) -> Token:
-    LOGIN.consume(form_data.username.strip().lower())
+    username = form_data.username.strip().lower()
+    if len(username) > MAX_EMAIL_LENGTH or "\0" in username:
+        raise CredentialsException()
+    LOGIN.consume(username)
     user: Union[User, None] = await AuthService.authenticate_user(
-        form_data.username, form_data.password
+        username, form_data.password
     )
     if not user:
         raise CredentialsException()
     access_token, expires_at = AuthService.create_access_token(
-        data={"sub": user.email, "ver": user.session_version}
+        # Also the number, since another person can have the same email later
+        data={"sub": user.email, "uid": user.id, "ver": user.session_version}
     )
     return Token(access_token=access_token, token_type="bearer", expires_at=expires_at)
 

@@ -237,16 +237,18 @@ async def test_a_new_address_has_to_be_confirmed(client, outbox):
     user = (await client.get("/user/me", headers=session)).json()
     other = f"{uuid4().hex}@example.com"
     body = {"name": "Ana Souza", "email": other, "password": PASSWORD}
+    body["current_password"] = PASSWORD
     await client.put(f"/user/{user['id']}", json=body, headers=session)
     assert not await is_confirmed(client, await log_in(client, other))
     # The old address has no power over the account anymore
     assert (await reset(client, outbox.token("reset-password"))).status_code == 400
 
 
-async def test_without_the_service_nothing_changes(client):
+async def test_without_the_service_accounts_work(client):
     assert not Config.NOTIFICATIONS.ENABLED
     session = await log_in(client, await register(client))
-    assert await is_confirmed(client, session)
+    # Nobody showed that the address is theirs, so it can't count as confirmed later
+    assert not await is_confirmed(client, session)
     assert (await ask_reset(client, "nobody@example.com")).status_code == 503
 
 

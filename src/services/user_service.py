@@ -1,16 +1,15 @@
 from typing import List, Union
 
-from loguru import logger
-
 from src.configs.envs import Config
 from src.database.models.user_types import UserType
 from src.database.models.users import User
 from src.exceptions.http_exceptions import (
     EmailNotSentException,
+    InvalidPermissionLevelException,
     NotFoundException,
     UserAlreadyRegistereException,
 )
-from src.schemas.user import UserCreate, UserRegister
+from src.schemas.user import UserRegister, UserUpdate
 from src.services.email_link_service import EmailLinkService
 from src.utils.enums import UserTypeEnum
 
@@ -50,17 +49,16 @@ class UserService:
         Returns:
             User: The created User object.
         """
-        logger.info(f"Starting create user request for: {user.name=}; {user.email=}")
         if await User.get_by_email(user.email):
             raise UserAlreadyRegistereException(user.email)
         user_type: UserType = await UserType.get_by_title(UserTypeEnum.USER)
         if not user_type:
             raise NotFoundException(UserType)
-        logger.info(f"{user_type.id=}; {user_type.title=}; {user_type.description=}")
         emails = Config.NOTIFICATIONS.ENABLED
         created = await User.new(
             user_type_id=user_type.id,
-            is_email_confirmed=not emails,
+            # Also without emails: nobody showed that it is theirs
+            is_email_confirmed=False,
             **user.model_dump(exclude={"send_email"}),
         )
         if emails and user.send_email:
@@ -70,7 +68,12 @@ class UserService:
                 pass  # The account exists, and can ask for another email
         return created
 
-    async def update_user(self, user_id: int, updated_user: UserCreate):
+    async def require_below(self, current_user: User, user_id: int) -> None:
+        """Only a super admin changes the account of another admin."""
+        if not current_user.is_super_admin and (await self.get_user(user_id)).is_admin:
+            raise InvalidPermissionLevelException()
+
+    async def update_user(self, user_id: int, updated_user: UserUpdate):
         """
         Update a user by ID.
 
@@ -82,11 +85,17 @@ class UserService:
             User: The updated User object.
         """
         user: User = await self.get_user(user_id)
-        if Config.NOTIFICATIONS.ENABLED and user.email != updated_user.email:
+        if user.email != updated_user.email:
+            if await User.get_by_email(updated_user.email):
+                raise UserAlreadyRegistereException(updated_user.email)
             # Nobody confirmed the new one, and the old one can't change this account
             await EmailLinkService.forget_links(user_id)
             await user.update(is_email_confirmed=False)
-        return await user.update(**updated_user.model_dump())
+        return await user.update(
+            **updated_user.model_dump(exclude={"current_password"}),
+            # Ends every session, also the ones of whoever had the old password
+            session_version=user.session_version + 1,
+        )
 
     async def delete_user(self, user_id: int):
         """
