@@ -67,6 +67,14 @@ class UserCreate(PasswordRules):
         return email.strip().lower()
 
 
+class UserRegister(UserCreate):
+    send_email: bool = Field(
+        True,
+        description="Whether to send the link to confirm the email. Without it the "
+        "account isn't confirmed, and can ask for a link later",
+    )
+
+
 class UserOut(BaseDBSchema):
     name: str
     email: str
