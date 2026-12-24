@@ -58,9 +58,9 @@ def outbox(monkeypatch):
     return outbox
 
 
-async def register(client) -> str:
+async def register(client, **options) -> str:
     email = f"{uuid4().hex}@example.com"
-    body = {"name": "Ana Souza", "email": email, "password": PASSWORD}
+    body = {"name": "Ana Souza", "email": email, "password": PASSWORD, **options}
     response = await client.post("/user/register", json=body)
     assert response.status_code == 200, response.text
     return email
@@ -217,6 +217,16 @@ async def test_accounts_work_when_the_email_fails(client, outbox):
     assert sent.status_code == 204
     token = outbox.token("confirm-email")
     assert (await confirm(client, token)).status_code == 204
+
+
+async def test_registering_without_an_email(client, outbox):
+    session = await log_in(client, await register(client, send_email=False))
+    assert outbox.emails == []
+    assert not await is_confirmed(client, session)
+    # It can ask for one later
+    await client.post("/auth/email-confirmation", headers=session)
+    assert (await confirm(client, outbox.token("confirm-email"))).status_code == 204
+    assert await is_confirmed(client, session)
 
 
 async def test_a_new_address_has_to_be_confirmed(client, outbox):

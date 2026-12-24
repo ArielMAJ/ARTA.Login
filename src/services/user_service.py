@@ -10,7 +10,7 @@ from src.exceptions.http_exceptions import (
     NotFoundException,
     UserAlreadyRegistereException,
 )
-from src.schemas.user import UserCreate
+from src.schemas.user import UserCreate, UserRegister
 from src.services.email_link_service import EmailLinkService
 from src.utils.enums import UserTypeEnum
 
@@ -40,12 +40,12 @@ class UserService:
             raise NotFoundException(User)
         return user
 
-    async def create_default_user(self, user: UserCreate) -> User:
+    async def create_default_user(self, user: UserRegister) -> User:
         """
         Create a new user.
 
         Args:
-            user (UserCreate): The user data.
+            user (UserRegister): The user data.
 
         Returns:
             User: The created User object.
@@ -61,9 +61,9 @@ class UserService:
         created = await User.new(
             user_type_id=user_type.id,
             is_email_confirmed=not emails,
-            **user.model_dump(),
+            **user.model_dump(exclude={"send_email"}),
         )
-        if emails:
+        if emails and user.send_email:
             try:
                 await EmailLinkService.send_confirmation(created)
             except EmailNotSentException:
