@@ -1,0 +1,157 @@
+"""Confirming an email and choosing a new password, with links sent by email."""
+
+import asyncio
+import hashlib
+import secrets
+import time
+from datetime import datetime, timedelta, timezone
+from typing import Literal
+
+from fastapi_async_sqlalchemy import db
+from loguru import logger
+from sqlalchemy import delete, update
+from sqlalchemy.dialects.postgresql import insert
+
+from src.configs.envs import Config
+from src.database.models.email_tokens import EmailToken
+from src.database.models.users import User
+from src.exceptions.http_exceptions import (
+    EmailNotSentException,
+    EmailsNotAvailableException,
+    InvalidLinkException,
+)
+from src.services.notification_service import NotificationService
+from src.utils.auth_util import get_password_hash
+
+Purpose = Literal["confirm", "reset"]
+
+CONFIRM_MINUTES = 24 * 60
+RESET_MINUTES = 60
+ANSWER_AFTER_SECONDS = 3
+"""
+Sending an email takes time. So asking to reset a password always takes at least this,
+or a quick answer would say that the account doesn't exist.
+"""
+
+
+class EmailLinkService:
+    @classmethod
+    async def send_confirmation(cls, user: User) -> None:
+        cls._require_emails()
+        if user.is_email_confirmed:
+            return
+        await cls._send_link(user, "confirm")
+
+    @classmethod
+    async def confirm(cls, token: str) -> None:
+        user_id = await cls._use(token, "confirm")
+        await db.session.execute(
+            update(User).where(User.id == user_id).values(is_email_confirmed=True)
+        )
+
+    @classmethod
+    async def request_reset(cls, email: str) -> None:
+        """Ends the same way whether or not there is an account."""
+        cls._require_emails()
+        started = time.monotonic()
+        user = await User.get_by_email(email)
+        if user and user.can_enter:
+            try:
+                await cls._send_link(user, "reset")
+            except EmailNotSentException:
+                pass  # Already in the log. Saying it would show that the account exists
+        await asyncio.sleep(max(0, ANSWER_AFTER_SECONDS - (time.monotonic() - started)))
+
+    @classmethod
+    async def reset(cls, token: str, password: str) -> None:
+        """Changes the password and logs out everywhere."""
+        user_id = await cls._use(token, "reset")
+        user = await User.get_by_id(user_id)
+        if not user.can_enter:
+            raise InvalidLinkException()
+        email, name = user.email, user.name
+        await db.session.execute(
+            update(User)
+            .where(User.id == user_id)
+            .values(
+                password=get_password_hash(password),
+                session_version=User.session_version + 1,
+                # The link only arrived at this address
+                is_email_confirmed=True,
+            )
+        )
+        await cls.forget_links(user_id)
+        await db.session.commit()
+        if not Config.NOTIFICATIONS.ENABLED:
+            return
+        try:
+            await NotificationService.send(
+                "password-changed",
+                email,
+                name,
+                f"{Config.NOTIFICATIONS.APP_URL}/forgot-password",
+                None,
+            )
+        except EmailNotSentException:
+            pass  # The password was changed anyway
+
+    @staticmethod
+    async def forget_links(user_id: int) -> None:
+        await db.session.execute(
+            delete(EmailToken).where(EmailToken.user_id == user_id)
+        )
+
+    @classmethod
+    async def _send_link(cls, user: User, purpose: Purpose) -> None:
+        template, page, minutes = {
+            "confirm": ("confirm-email", "confirm-email", CONFIRM_MINUTES),
+            "reset": ("reset-password", "reset-password", RESET_MINUTES),
+        }[purpose]
+        email, name, user_id = user.email, user.name, user.id
+        token = secrets.token_urlsafe(32)
+        now = datetime.now(timezone.utc)
+        values = {
+            "token_hash": cls._hash(token),
+            "expires_at": now + timedelta(minutes=minutes),
+            "created_at": now,
+            "updated_at": now,
+        }
+        await db.session.execute(
+            insert(EmailToken)
+            .values(user_id=user_id, purpose=purpose, **values)
+            .on_conflict_do_update(
+                constraint="uq_email_tokens_user_purpose", set_=values
+            )
+        )
+        # Before sending, so the link already works when it arrives
+        await db.session.commit()
+        # After the "#", which browsers never send to a server, so it isn't in any log
+        link = f"{Config.NOTIFICATIONS.APP_URL}/{page}#token={token}"
+        await NotificationService.send(template, email, name, link, minutes)
+        logger.info(f"Email {template} sent to user {user_id}")
+
+    @classmethod
+    async def _use(cls, token: str, purpose: Purpose) -> int:
+        """Returns whose it is. It is deleted, so it can't be used again."""
+        result = await db.session.execute(
+            delete(EmailToken)
+            .where(
+                EmailToken.token_hash == cls._hash(token),
+                EmailToken.purpose == purpose,
+                EmailToken.expires_at > datetime.now(timezone.utc),
+            )
+            .returning(EmailToken.user_id)
+        )
+        user_id = result.scalar_one_or_none()
+        if user_id is None:
+            raise InvalidLinkException()
+        return user_id
+
+    @staticmethod
+    def _hash(token: str) -> str:
+        return hashlib.sha256(token.encode()).hexdigest()
+
+    @staticmethod
+    def _require_emails() -> None:
+        if not Config.NOTIFICATIONS.ENABLED:
+            raise EmailsNotAvailableException()

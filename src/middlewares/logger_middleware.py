@@ -82,6 +82,12 @@ class LoggerMiddleware(BaseHTTPMiddleware):
         )
 
     def _should_log_input_body(self, request: Request):
+        method, path = request.method, request.url.path
+        if (method, path) in Config.PRIVATE_BODY_PATHS:
+            return False
+        # Has a password too, and the number of the user in the path
+        if method == "PUT" and path.startswith("/user/"):
+            return False
         return not self._should_ignore_method_and_path(
             request.method,
             request.url.path,

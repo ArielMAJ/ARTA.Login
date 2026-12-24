@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 
 from src.database.models.users import User
 from src.exceptions.http_exceptions import InvalidPermissionLevelException
-from src.schemas.user import UserCreate, UserOut
+from src.schemas.user import UserCreate, UserOut, UserRegister
 from src.services.auth import AuthService
 from src.services.user_service import UserService
 from src.utils.rate_limits import register_limit_dependency
@@ -65,12 +65,12 @@ async def get_user(
     response_model=UserOut,
     dependencies=[Depends(register_limit_dependency)],
 )
-async def create_default_user(user: UserCreate):
+async def create_default_user(user: UserRegister):
     """
     Create a new default user.
 
     Args:
-        user (UserCreate): The user data.
+        user (UserRegister): The user data.
 
     Returns:
         User: The created User object.

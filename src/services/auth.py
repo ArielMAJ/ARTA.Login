@@ -65,10 +65,12 @@ class AuthService:
             if username is None:
                 raise CredentialsException()
             token_data = TokenData(email=username)
+            # Tokens from before sessions had versions are like the first version
+            session_version = payload.get("ver", 0)
         except jwt.InvalidTokenError:
             raise CredentialsException()
         user: Union[User, None] = await User.get_by_email(token_data.email)
-        if user is None:
+        if user is None or user.session_version != session_version:
             raise CredentialsException()
         return user
 
@@ -76,12 +78,7 @@ class AuthService:
     async def get_current_active_user(
         current_user: Annotated[User, Depends(get_current_user)],
     ):
-        if (
-            current_user.deleted_at
-            or current_user.is_blocked
-            or not current_user.is_active
-            or not current_user.user_type_data.can_login
-        ):
+        if not current_user.can_enter:
             raise CredentialsException()
         return current_user
 
