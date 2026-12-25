@@ -60,8 +60,8 @@ async def register(server, email, headers=PERSON):
 async def test_an_account_with_a_password(servers, email, told):
     assert (await register(servers[0], email)).status_code == 200
     [account] = told
-    assert account.pop("account")
-    assert account.pop("app").startswith("one-")
+    number, app = account.pop("account"), account.pop("app")
+    assert number and app.startswith("one-")
     assert account == {
         "app_name": "One",
         "name": "Ana Souza",
