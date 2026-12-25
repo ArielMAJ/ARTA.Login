@@ -12,6 +12,7 @@ from src.configs.secret_key import is_weak
 from src.entrypoints import router
 from src.middlewares.logger_middleware import LoggerMiddleware
 from src.middlewares.size_limit_middleware import SizeLimitMiddleware
+from src.services.app_service import AppService
 
 APP_ROOT = Path(__file__).parent
 logger.configure(**logger_config())
@@ -28,6 +29,7 @@ async def lifespan(app: FastAPI):
         logger.error(
             "REDIS_URL is without TLS, and what it says can be read on the way"
         )
+    await AppService.register_first(Config.FIRST_APP)
     yield
     logger.info("shutting down")
 

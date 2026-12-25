@@ -101,6 +101,8 @@ class Config:
     AUTH: AuthConfig = AuthConfig()
     SITE_URL: str = os.getenv("SITE_URL", "").rstrip("/")
     """Address of the pages of the ARTA account. With it, only they run, without the API"""
+    FIRST_APP: str = os.getenv("FIRST_APP", "")
+    """Registered when the service starts, if there is no app. See the README"""
     PROJECTS: tuple[Project, ...] = read_projects(os.getenv("PROJECTS", ""))
 
 

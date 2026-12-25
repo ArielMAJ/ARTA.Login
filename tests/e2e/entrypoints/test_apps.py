@@ -1,12 +1,14 @@
 """Apps with accounts of their own, that can't reach the ones of the others."""
 
 import asyncio
+import json
 from uuid import uuid4
 
 import pytest
 from fastapi_async_sqlalchemy import db
 from sqlalchemy import delete, select, update
 
+from src.configs.projects import hash_key
 from src.database.models.apps import App
 from src.database.models.user_types import UserType
 from src.database.models.users import User
@@ -244,3 +246,41 @@ async def test_wrong_apps_are_not_registered(client, changes):
         with pytest.raises(ValueError):
             await AppService.register(**{**right, "methods": ["password"], **changes})
         assert not await App.get_all()
+
+
+async def test_the_first_app_comes_from_the_settings(client, email):
+    before = Caller(client)
+    account = (await before.register(email)).json()["id"]
+    old_token = await before.token(email)
+    key = "login_" + uuid4().hex
+    app = {
+        "slug": "first",
+        "name": "First",
+        "app_url": "https://first.test",
+        "login_methods": ["password"],
+        "key_sha256": hash_key(key),
+    }
+    try:
+        # What is wrong changes nothing, and people can still log in
+        for wrong in ("{", "{}", json.dumps({**app, "key_sha256": key})):
+            await AppService.register_first(wrong)
+        await AppService.register_first(json.dumps({**app, "app_url": "http://a.test"}))
+        assert (await before.log_in(email)).status_code == 200
+        async with db():
+            assert not await App.get_all()
+
+        # Many instances can start together, and later ones do nothing
+        settings = json.dumps(app)
+        await asyncio.gather(*(AppService.register_first(settings) for _ in range(4)))
+        await AppService.register_first(json.dumps({**app, "slug": "second"}))
+        async with db():
+            assert [found.slug for found in await App.get_all()] == ["first"]
+        caller = Caller(client, key)
+        me = await caller.ask("GET", "/user/me", await caller.token(email))
+        assert me.json()["id"] == account
+        assert (await before.log_in(email)).status_code == 403
+        assert (await caller.ask("GET", "/user/me", old_token)).status_code == 401
+    finally:
+        async with db(commit_on_exit=True):
+            await db.session.execute(update(User).values(app_id=None))
+            await db.session.execute(delete(App))
