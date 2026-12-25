@@ -105,6 +105,24 @@ async def test_what_is_wrong_changes_nothing(office, shop, wrong, what):
     assert len((await office.ask("GET", "/projects/shop/changes")).json()) == 1
 
 
+async def test_google_and_apple_are_ready_when_they_have_their_ids(
+    office, shop, monkeypatch
+):
+    google = {**WHAT, "methods": ["password", "google"]}
+    refused = await office.ask("PUT", "/projects/shop", json=google)
+    assert refused.status_code == 422
+    # The API only has the ids. The secrets are in the site
+    monkeypatch.setattr(Config.PROVIDERS, "GOOGLE_CLIENT_ID", "id", raising=False)
+    assert (await found(office))["ready"] == ["password", "arta", "google"]
+    nowhere = await office.ask(
+        "PUT", "/projects/shop", json={**google, "redirects": []}
+    )
+    assert nowhere.json()["detail"][0]["type"] == "redirects"
+    done = await office.ask("PUT", "/projects/shop", json=google)
+    assert done.status_code == 204
+    assert (await found(office))["methods"] == ["password", "google"]
+
+
 async def test_an_app_that_is_off_and_its_keys(office, shop, apps, email):
     one, _ = apps
     turn = {"by": "x", "is_active": False}

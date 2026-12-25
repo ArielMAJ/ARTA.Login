@@ -7,10 +7,15 @@ from sqlalchemy import exists, select
 
 from src.configs.projects import LoginMethod, Project, find_project, hash_key
 from src.database.models.apps import App, AppKey
+from src.services.provider_service import announced
 
 METHODS = tuple(LoginMethod)
-READY = {LoginMethod.PASSWORD.value, LoginMethod.ARTA.value}
-"""The ones that work. The others are waiting for their keys"""
+WITH_REDIRECT = {
+    LoginMethod.ARTA.value,
+    LoginMethod.GOOGLE.value,
+    LoginMethod.APPLE.value,
+}
+"""The ones that leave the app, and come back to one of its addresses"""
 RESERVED = {"default", "arta"}
 """Of the logins that are of no app"""
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
@@ -22,6 +27,11 @@ class WrongApp(ValueError):
     def __init__(self, what: str, text: str):
         super().__init__(text)
         self.what = what
+
+
+def ready() -> set[str]:
+    """The ones that work. The others are waiting for their keys."""
+    return {LoginMethod.PASSWORD.value, LoginMethod.ARTA.value, *announced()}
 
 
 class AppService:
