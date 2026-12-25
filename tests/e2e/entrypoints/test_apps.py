@@ -67,7 +67,6 @@ async def apps(client, database):
     finally:
         async with db(commit_on_exit=True):
             await db.session.execute(delete(User).where(User.app_id.is_not(None)))
-            await db.session.execute(delete(User).where(User.app_id.is_not(None)))
             await db.session.execute(delete(App))
 
 
