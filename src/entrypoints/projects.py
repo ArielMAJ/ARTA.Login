@@ -24,9 +24,9 @@ from src.utils.rate_limits import WRONG_KEYS, address_of
 
 
 async def admin_dependency(
-    request: Request, api_key: str = Header("", alias="API-KEY")
+    request: Request, given: str = Header("", alias="API-KEY")
 ) -> None:
-    hashed = hash_key(api_key)
+    hashed = hash_key(given)
     # Always all of them, so the time it takes says nothing
     if not any([compare_digest(hashed, one) for one in Config.ADMIN_KEYS_SHA256]):
         await WRONG_KEYS.consume(address_of(request))
