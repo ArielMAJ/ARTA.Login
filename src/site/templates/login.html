@@ -2,13 +2,15 @@
 {% block title %}{{ t.login }}{% endblock %}
 {% block card %}
 <h1>{{ t.login }}</h1>
+{{ parts.going_to(t, flow) }}
 {% if changed %}<p class="notice good" role="status">{{ t.reset_done }}</p>{% endif %}
 {{ parts.problem(error) }}
 <form method="post" action="/login">
+  {{ parts.flow_field(flow_id) }}
   {{ parts.email(t, email, not email) }}
   {{ parts.password(t, t.password) }}
-  <p class="beside"><a href="/forgot-password">{{ t.forgot }}</a></p>
+  <p class="beside"><a href="{{ parts.with_flow('/forgot-password', flow_id) }}">{{ t.forgot }}</a></p>
   <button class="main">{{ t.login }}</button>
 </form>
-<p class="other">{{ t.no_account }} <a href="/signup">{{ t.signup }}</a></p>
+<p class="other">{{ t.no_account }} <a href="{{ parts.with_flow('/signup', flow_id) }}">{{ t.signup }}</a></p>
 {% endblock %}

@@ -47,7 +47,7 @@ class UserService:
         return user
 
     async def create_default_user(
-        self, user: UserRegister, language: str | None = None
+        self, user: UserRegister, language: str | None = None, flow_id: str = ""
     ) -> User:
         """
         Create a new user.
@@ -74,7 +74,9 @@ class UserService:
         )
         if emails and user.send_email:
             try:
-                await EmailLinkService.send_confirmation(self.project, created)
+                await EmailLinkService.send_confirmation(
+                    self.project, created, flow_id=flow_id
+                )
             except EmailNotSentException:
                 pass  # The account exists, and can ask for another email
         return created

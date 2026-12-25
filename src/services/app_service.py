@@ -26,6 +26,8 @@ class FirstApp(BaseModel):
     name: str
     app_url: str
     login_methods: list[str]
+    redirect_uris: list[str] = []
+    login_url: str | None = None
     key_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
@@ -93,7 +95,7 @@ class AppService:
                 if await AppService._has_any():
                     return
                 first = FirstApp.model_validate_json(settings)
-                await AppService.register(
+                app, _ = await AppService.register(
                     first.slug,
                     first.name,
                     first.app_url,
@@ -101,6 +103,8 @@ class AppService:
                     take_accounts=True,
                     key_hash=first.key_sha256,
                 )
+                await AppService.set_redirects(app, first.redirect_uris)
+                await AppService.set_login_url(app, first.login_url)
             logger.info(f"First app registered: {first.slug}")
         except Exception as error:
             # Also when another instance did it at the same time
@@ -131,6 +135,36 @@ class AppService:
             raise ValueError(f"There is no app {slug}")
         await app.update(login_methods=_methods(methods))
         return app
+
+    @staticmethod
+    async def set_redirects(app: App, uris: list[str]) -> None:
+        if len(uris) > 10:
+            raise ValueError("An app has at most 10 of these addresses")
+        await app.update(redirect_uris=[_redirect(uri) for uri in uris])
+
+    @staticmethod
+    async def set_login_url(app: App, url: str | None) -> None:
+        if url and (not url.startswith(f"{app.app_url}/") or not _is_plain(url)):
+            raise ValueError("The page that begins the login is in the site of the app")
+        await app.update(login_url=url or None)
+
+
+def _is_plain(url: str) -> bool:
+    return len(url) <= 255 and bool(re.fullmatch(r"[A-Za-z0-9._~:/?=&%+-]+", url))
+
+
+def _redirect(uri: str) -> str:
+    """
+    A site with HTTPS, this computer, or an app of a phone, whose scheme is a domain of who
+    made it, such as `com.example.app:/login` (RFC 8252).
+    """
+    parts = urlsplit(uri)
+    is_site = parts.scheme == "https" and bool(parts.hostname)
+    is_local = parts.scheme == "http" and parts.hostname in LOCAL_HOSTS
+    is_phone = "." in parts.scheme and not parts.netloc and parts.path.startswith("/")
+    if not (is_site or is_local or is_phone) or not _is_plain(uri):
+        raise ValueError("Use https://app.example.com/login or com.example.app:/login")
+    return uri
 
 
 def _methods(methods: list[str]) -> list[str]:

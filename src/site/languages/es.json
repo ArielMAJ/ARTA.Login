@@ -45,6 +45,13 @@
   "automatic": "Mismo modo del dispositivo",
   "another_link": "Pedir otro enlace",
   "problem_title": "Algo salió mal",
+  "going_to": "para continuar en {app}",
+  "continue_to": "Continuar a {app}",
+  "consent_text": "{app} recibirá tu nombre y tu correo. Nunca ve tu contraseña.",
+  "cancel": "Cancelar",
+  "other_account": "Usar otra cuenta",
+  "confirm_first": "Abre el enlace que enviamos a {email}. Después continúas a {app}.",
+  "confirmed_already": "Ya lo confirmé",
   "errors": {
     "credentials": "El correo o la contraseña están mal.",
     "taken": "Ya hay una cuenta con este correo. Entra, o elige una nueva contraseña.",
@@ -54,6 +61,8 @@
     "link": "Este enlace ya se usó o es muy antiguo. Pide otro.",
     "too_many": "Demasiados intentos. Espera un poco e inténtalo otra vez.",
     "unavailable": "Algo no funciona de nuestro lado. Inténtalo otra vez pronto.",
-    "origin": "Este formulario caducó. Inténtalo otra vez."
+    "origin": "Este formulario caducó. Inténtalo otra vez.",
+    "app": "Esta app no está bien configurada para usar la cuenta ARTA. Avisa a quien la cuida.",
+    "flow": "Este acceso tardó demasiado o ya se usó. Vuelve a la app e inténtalo otra vez."
   }
 }

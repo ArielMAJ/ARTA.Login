@@ -3,6 +3,8 @@ Registers the apps, until there is a panel. It uses the database of the settings
 
     python -m src.manage_apps add edgesimpy "EdgeSimPy.Web" https://app.example.com password
     python -m src.manage_apps methods edgesimpy password google
+    python -m src.manage_apps redirects edgesimpy https://app.example.com/login/arta
+    python -m src.manage_apps login-url edgesimpy https://app.example.com/login/arta
     python -m src.manage_apps new-key edgesimpy
     python -m src.manage_apps list
 """
@@ -33,6 +35,16 @@ def read_arguments(arguments: list[str] | None = None) -> argparse.Namespace:
     methods = commands.add_parser("methods", help="Changes the types of login")
     methods.add_argument("id")
     methods.add_argument("methods", nargs="+", choices=METHODS)
+    redirects = commands.add_parser(
+        "redirects", help="Changes where the login with the ARTA account can answer"
+    )
+    redirects.add_argument("id")
+    redirects.add_argument("uris", nargs="*")
+    login_url = commands.add_parser(
+        "login-url", help="Page that begins that login, for the list of apps"
+    )
+    login_url.add_argument("id")
+    login_url.add_argument("url", nargs="?")
     new_key = commands.add_parser("new-key", help="Another key. The others still work")
     new_key.add_argument("id")
     commands.add_parser("list", help="Shows the apps")
@@ -49,10 +61,16 @@ async def run(arguments: argparse.Namespace) -> list[str]:
         if arguments.command == "methods":
             app = await AppService.set_methods(arguments.id, arguments.methods)
             return [f"{app.slug}: {', '.join(app.login_methods)}"]
-        if arguments.command == "new-key":
+        if arguments.command != "add":
             app = await App.get(slug=arguments.id)
             if not app:
                 raise ValueError(f"There is no app {arguments.id}")
+            if arguments.command == "redirects":
+                await AppService.set_redirects(app, arguments.uris)
+                return [f"{app.slug}: {', '.join(app.redirect_uris) or 'none'}"]
+            if arguments.command == "login-url":
+                await AppService.set_login_url(app, arguments.url)
+                return [f"{app.slug}: {app.login_url or 'none'}"]
             key = await AppService.new_key(app)
         else:
             _, key = await AppService.register(

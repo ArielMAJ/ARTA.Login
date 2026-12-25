@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% import "parts.html" as parts %}
+{% block title %}{{ t.continue_to.format(app=flow.app_name) }}{% endblock %}
+{% block card %}
+<h1>{{ t.continue_to.format(app=flow.app_name) }}</h1>
+<div class="account">
+  <div><strong>{{ user.name }}</strong><span>{{ user.email }}</span></div>
+</div>
+<p>{{ t.consent_text.format(app=flow.app_name) }}</p>
+<form method="post" action="/continue" class="choices">
+  {{ parts.flow_field(flow_id) }}
+  <button class="main" name="answer" value="yes">{{ t.continue }}</button>
+  <button class="quiet" name="answer" value="no">{{ t.cancel }}</button>
+</form>
+<form method="post" action="/logout" class="other">
+  {{ parts.flow_field(flow_id) }}
+  <button class="link">{{ t.other_account }}</button>
+</form>
+{% endblock %}

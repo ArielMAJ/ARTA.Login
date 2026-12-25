@@ -2,6 +2,24 @@
 {% if text %}<p class="notice bad" role="alert">{{ text }}</p>{% endif %}
 {% endmacro %}
 
+{% macro flow_field(flow_id) %}
+{% if flow_id %}<input type="hidden" name="flow" value="{{ flow_id }}">{% endif %}
+{% endmacro %}
+
+{% macro going_to(t, flow) %}
+{% if flow %}<p class="going">{{ t.going_to.format(app=flow.app_name) }}</p>{% endif %}
+{% endmacro %}
+
+{% macro go_on(t, flow, flow_id) %}
+{% if flow %}
+<a class="main" href="/continue?flow={{ flow_id | urlencode }}">{{ t.continue_to.format(app=flow.app_name) }}</a>
+{% else %}
+<a class="main" href="/">{{ t.continue }}</a>
+{% endif %}
+{% endmacro %}
+
+{% macro with_flow(path, flow_id) %}{{ path }}{% if flow_id %}?flow={{ flow_id | urlencode }}{% endif %}{% endmacro %}
+
 {% macro email(t, value="", autofocus=false) %}
 <div class="field">
   <label for="email">{{ t.email }}</label>
@@ -20,8 +38,9 @@
 </div>
 {% endmacro %}
 
-{% macro link_token(t, value="") %}
+{% macro link_token(t, value="", flow_id="") %}
 <input type="hidden" name="token" id="token" value="{{ value or '' }}">
+<input type="hidden" name="flow" id="flow" value="{{ flow_id or '' }}">
 <noscript><p class="notice bad">{{ t.needs_script }}</p></noscript>
 <p class="notice bad" id="no-token" role="alert" hidden>{{ t.errors.link }}</p>
 {% endmacro %}

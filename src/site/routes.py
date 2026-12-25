@@ -1,3 +1,4 @@
+import re
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Form, HTTPException, Request, Response
@@ -6,8 +7,7 @@ from fastapi_async_sqlalchemy import db
 from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 
-from src.configs.envs import Config
-from src.configs.projects import LoginMethod, Project
+from src.configs.projects import LoginMethod
 from src.database.models.apps import App
 from src.database.models.users import User
 from src.exceptions.http_exceptions import (
@@ -17,11 +17,13 @@ from src.exceptions.http_exceptions import (
 )
 from src.schemas.auth import EmailIn, LinkToken, NewPassword
 from src.schemas.user import UserRegister
-from src.services.auth import AuthService, Login
+from src.services.auth import AuthService
 from src.services.email_link_service import EmailLinkService
 from src.services.session_service import SessionService
 from src.services.user_service import UserService
-from src.site.pages import LANGUAGE_COOKIE, WORDS, language_of, render
+from src.site.openid import flow_for
+from src.site.pages import IS_SECURE, LANGUAGE_COOKIE, WORDS, language_of, render
+from src.site.session import ARTA, COOKIE, login_of
 from src.utils.rate_limits import (
     CONFIRMATION,
     LOGIN,
@@ -33,26 +35,15 @@ from src.utils.rate_limits import (
 
 router = APIRouter()
 
-ARTA = Project(id="arta", app_url=Config.SITE_URL, one_login=False)
-"""The accounts that are of no app. A person can be logged in on many devices"""
-COOKIE = "__Host-arta" if Config.SITE_URL.startswith("https://") else "arta"
-"""With this prefix, browsers refuse one that another subdomain tries to put here"""
 YEAR = 365 * 24 * 60 * 60
 
 Text = Annotated[str, Form(max_length=300)]
 
 
-async def login_of(request: Request) -> Login | None:
-    token = request.cookies.get(COOKIE)
-    if not token:
-        return None
-    try:
-        return await AuthService.login_of(ARTA, token)
-    except CredentialsException:
-        return None
-
-
-def go_to(path: str) -> Response:
+def go_to(path: str, flow_id: str = "") -> Response:
+    """The flow is the login of an app that the person is in the middle of."""
+    if re.fullmatch(r"[A-Za-z0-9_-]{1,64}", flow_id):
+        path = f"{'/continue' if path == '/' else path}?flow={flow_id}"
     return RedirectResponse(path, 303)
 
 
@@ -90,7 +81,7 @@ async def apps_page(
     return render(request, "apps", status, problem, user=user, apps=apps, **values)
 
 
-async def enter(email: str, password: str) -> Response:
+async def enter(email: str, password: str, flow_id: str) -> Response:
     username = email.strip().lower()
     if "\0" in username:
         raise CredentialsException()
@@ -100,13 +91,13 @@ async def enter(email: str, password: str) -> Response:
     if not user:
         raise CredentialsException()
     token, _ = await AuthService.start_session(ARTA, user)
-    response = go_to("/")
+    response = go_to("/", flow_id)
     response.set_cookie(
         COOKIE,
         token,
         max_age=ARTA.max_minutes * 60,
         path="/",
-        secure=COOKIE.startswith("__Host-"),
+        secure=IS_SECURE,
         httponly=True,
         samesite="lax",
     )
@@ -123,74 +114,90 @@ async def show_apps(request: Request, sent: bool = False) -> Response:
 
 
 @router.get("/login")
-async def show_login(request: Request, changed: bool = False) -> Response:
+async def show_login(
+    request: Request, changed: bool = False, flow: str = ""
+) -> Response:
     if await login_of(request):
-        return go_to("/")
-    return render(request, "login", changed=changed)
+        return go_to("/", flow)
+    values = await flow_for(request, flow)
+    return render(request, "login", changed=changed, **values)
 
 
 @router.post("/login")
-async def log_in(request: Request, email: Text = "", password: Text = "") -> Response:
+async def log_in(
+    request: Request, email: Text = "", password: Text = "", flow: Text = ""
+) -> Response:
     try:
         await SITE_TRIES.consume(address_of(request))
-        return await enter(email, password)
+        return await enter(email, password, flow)
     except PROBLEMS as error:
         problem, status = problem_of(error)
-        return render(request, "login", status, problem, email=email)
+        values = await flow_for(request, flow)
+        return render(request, "login", status, problem, email=email, **values)
 
 
 @router.get("/signup")
-async def show_signup(request: Request) -> Response:
+async def show_signup(request: Request, flow: str = "") -> Response:
     if await login_of(request):
-        return go_to("/")
-    return render(request, "signup")
+        return go_to("/", flow)
+    return render(request, "signup", **await flow_for(request, flow))
 
 
 @router.post("/signup")
 async def sign_up(
-    request: Request, name: Text = "", email: Text = "", password: Text = ""
+    request: Request,
+    name: Text = "",
+    email: Text = "",
+    password: Text = "",
+    flow: Text = "",
 ) -> Response:
+    values = {"name": name, "email": email, **await flow_for(request, flow)}
     try:
         await SITE_TRIES.consume(address_of(request))
         account = UserRegister(name=name, email=email, password=password)
         await SITE_ACCOUNTS.consume(address_of(request))
-        await UserService(ARTA).create_default_user(account, language_of(request))
-        return await enter(account.email, account.password)
+        await UserService(ARTA).create_default_user(
+            account, language_of(request), values.get("flow_id", "")
+        )
+        return await enter(account.email, account.password, flow)
     except IntegrityError:
         # Someone created the same one at the same time
         await db.session.rollback()
-        return render(request, "signup", 400, "taken", name=name, email=email)
+        return render(request, "signup", 400, "taken", **values)
     except PROBLEMS as error:
         problem, status = problem_of(error)
-        return render(request, "signup", status, problem, name=name, email=email)
+        return render(request, "signup", status, problem, **values)
 
 
 @router.post("/logout")
-async def log_out(request: Request) -> Response:
+async def log_out(request: Request, flow: Text = "") -> Response:
     login = await login_of(request)
     if login:
         await SessionService.end(ARTA, login.user.id, login.id)
-    response = go_to("/login")
-    response.delete_cookie(COOKIE, path="/", secure=COOKIE.startswith("__Host-"))
+    response = go_to("/login", flow)
+    response.delete_cookie(COOKIE, path="/", secure=IS_SECURE)
     return response
 
 
 @router.get("/forgot-password")
-async def show_forgot(request: Request) -> Response:
-    return render(request, "forgot")
+async def show_forgot(request: Request, flow: str = "") -> Response:
+    return render(request, "forgot", **await flow_for(request, flow))
 
 
 @router.post("/forgot-password")
-async def forgot(request: Request, email: Text = "") -> Response:
+async def forgot(request: Request, email: Text = "", flow: Text = "") -> Response:
+    values = await flow_for(request, flow)
     try:
         await SITE_TRIES.consume(address_of(request))
         address = EmailIn(email=email).email
         await RESET.consume(f"{ARTA.id} {address}")
-        await EmailLinkService.request_reset(ARTA, address, language_of(request))
-        return render(request, "forgot", sent=True)
+        await EmailLinkService.request_reset(
+            ARTA, address, language_of(request), values.get("flow_id", "")
+        )
+        return render(request, "forgot", sent=True, **values)
     except PROBLEMS as error:
         problem, status = problem_of(error)
-        return render(request, "forgot", status, problem, email=email)
+        return render(request, "forgot", status, problem, email=email, **values)
 
 
 @router.get("/reset-password")
@@ -199,17 +206,20 @@ async def show_reset(request: Request) -> Response:
 
 
 @router.post("/reset-password")
-async def reset(request: Request, token: Text = "", password: Text = "") -> Response:
+async def reset(
+    request: Request, token: Text = "", password: Text = "", flow: Text = ""
+) -> Response:
     try:
         await SITE_TRIES.consume(address_of(request))
         new = NewPassword(token=token, password=password)
         await EmailLinkService.reset(
             ARTA, new.token, new.password, language_of(request)
         )
-        return go_to("/login?changed=true")
+        # With the login of an app in the middle, this is only one step of it
+        return go_to("/login", flow) if flow else go_to("/login?changed=true")
     except PROBLEMS as error:
         problem, status = problem_of(error)
-        return render(request, "reset", status, problem, token=token)
+        return render(request, "reset", status, problem, token=token, flow_id=flow)
 
 
 @router.get("/confirm-email")
@@ -219,42 +229,54 @@ async def show_confirm(request: Request) -> Response:
 
 
 @router.post("/confirm-email")
-async def confirm(request: Request, token: Text = "") -> Response:
+async def confirm(request: Request, token: Text = "", flow: Text = "") -> Response:
+    values = await flow_for(request, flow)
     try:
         await SITE_TRIES.consume(address_of(request))
         await EmailLinkService.confirm(ARTA, LinkToken(token=token).token)
-        return render(request, "confirm", done=True)
+        return render(request, "confirm", done=True, **values)
     except ValidationError:
-        return render(request, "confirm", 400, "link", failed=True)
+        return render(request, "confirm", 400, "link", failed=True, **values)
     except HTTPException as error:
         problem, status = problem_of(error)
-        return render(request, "confirm", status, problem, failed=True)
+        return render(request, "confirm", status, problem, failed=True, **values)
 
 
 @router.post("/send-confirmation")
-async def send_confirmation(request: Request) -> Response:
+async def send_confirmation(request: Request, flow: Text = "") -> Response:
     login = await login_of(request)
     if not login:
-        return go_to("/login")
+        return go_to("/login", flow)
+    values = await flow_for(request, flow)
     try:
         await CONFIRMATION.consume(str(login.user.id))
-        await EmailLinkService.send_confirmation(ARTA, login.user, language_of(request))
+        await EmailLinkService.send_confirmation(
+            ARTA, login.user, language_of(request), values.get("flow_id", "")
+        )
+        if values:
+            return render(request, "unconfirmed", user=login.user, sent=True, **values)
         return go_to("/?sent=true")
     except HTTPException as error:
         problem, status = problem_of(error)
+        if values:
+            return render(
+                request, "unconfirmed", status, problem, user=login.user, **values
+            )
         return await apps_page(request, login.user, status, problem)
 
 
 @router.post("/language")
-async def choose_language(language: Text = "", page: Text = "/") -> Response:
+async def choose_language(
+    language: Text = "", page: Text = "/", flow: Text = ""
+) -> Response:
     known = {route.path for route in router.routes if "GET" in route.methods}
-    response = go_to(page if page in known else "/")
+    response = go_to(page if page in known else "/", flow)
     if language in WORDS:
         response.set_cookie(
             LANGUAGE_COOKIE,
             language,
             max_age=YEAR,
-            secure=COOKIE.startswith("__Host-"),
+            secure=IS_SECURE,
             httponly=True,
             samesite="lax",
         )

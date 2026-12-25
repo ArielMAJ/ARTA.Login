@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, ForeignKey, Integer, String
+from sqlalchemy import Boolean, ForeignKey, Integer, String, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from typing_extensions import Self
@@ -17,6 +17,12 @@ class App(ModelBase):
     name: Mapped[str] = mapped_column(String(60), nullable=False)
     app_url: Mapped[str] = mapped_column(String(255), nullable=False)
     login_methods: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
+    redirect_uris: Mapped[list[str]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb"), nullable=False
+    )
+    """The only places that receive the answer of a login with the ARTA account"""
+    login_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    """Page of the app that begins that login by itself, for the list of apps"""
     idle_minutes: Mapped[int] = mapped_column(
         Integer, default=IDLE_MINUTES, nullable=False
     )

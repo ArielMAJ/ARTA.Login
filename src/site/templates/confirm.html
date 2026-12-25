@@ -4,11 +4,11 @@
 {% if done %}
 <h1>{{ t.confirmed_title }}</h1>
 <p role="status">{{ t.confirmed_text }}</p>
-<a class="main" href="/">{{ t.continue }}</a>
+{{ parts.go_on(t, flow, flow_id) }}
 {% elif failed %}
 <h1>{{ t.confirm_title }}</h1>
 {{ parts.problem(error) }}
-<a class="main" href="/">{{ t.continue }}</a>
+{{ parts.go_on(t, flow, flow_id) }}
 {% else %}
 <h1>{{ t.confirm_title }}</h1>
 <p>{{ t.confirm_text }}</p>

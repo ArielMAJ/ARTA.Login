@@ -32,6 +32,8 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
 class Login:
     user: User
     id: str
+    started_at: int
+    """In seconds, for the apps that ask for a recent login"""
 
 
 class AuthService:
@@ -104,7 +106,8 @@ class AuthService:
             raise LoggedInElsewhereException()
         if state is not SessionState.ACTIVE:
             raise CredentialsException()
-        return Login(user, payload["jti"])
+        started_at = int(payload["exp"]) - project.max_minutes * 60
+        return Login(user, payload["jti"], started_at)
 
     @staticmethod
     async def get_current_active_user(

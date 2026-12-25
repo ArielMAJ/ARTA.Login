@@ -9,9 +9,10 @@
 <p>{{ t.forgot_text }}</p>
 {{ parts.problem(error) }}
 <form method="post" action="/forgot-password">
+  {{ parts.flow_field(flow_id) }}
   {{ parts.email(t, email) }}
   <button class="main">{{ t.send_link }}</button>
 </form>
 {% endif %}
-<p class="other"><a href="/login">{{ t.back }}</a></p>
+<p class="other"><a href="{{ parts.with_flow('/login', flow_id) }}">{{ t.back }}</a></p>
 {% endblock %}

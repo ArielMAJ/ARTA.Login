@@ -93,6 +93,10 @@ SITE_ACCOUNTS = RateLimit(30, 60 * 60, name="site-accounts")
 """New ARTA accounts of one address, which a whole classroom can share"""
 SITE_REQUESTS = RateLimit(300)
 """Pages of the site that one address opens"""
+OPENID = RateLimit(600, name="openid")
+"""Logins that one app finishes with the ARTA account"""
+SERVERS = RateLimit(3000)
+"""Requests that the servers of the apps make to the site, by address"""
 REQUESTS = RateLimit(600)
 """Requests of one session, or of one address without a session"""
 WRONG_KEYS = RateLimit(60)

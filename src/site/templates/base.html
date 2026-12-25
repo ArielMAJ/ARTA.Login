@@ -31,6 +31,7 @@
         </summary>
         <form method="post" action="/language">
           <input type="hidden" name="page" value="{{ request.url.path }}">
+          {% if flow_id %}<input type="hidden" name="flow" value="{{ flow_id }}">{% endif %}
           {% for tag, name in languages.items() %}
           <button name="language" value="{{ tag }}" lang="{{ tag }}"{% if tag == language %} aria-current="true"{% endif %}>
             <img src="/static/flags/{{ tag }}.svg" alt="" width="24" height="16">

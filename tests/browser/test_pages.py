@@ -125,6 +125,9 @@ def test_light_and_dark(open_page):
     expect(page.locator("#automatic")).to_have_attribute("aria-pressed", "true")
     page.emulate_media(color_scheme="light")
     expect(page.locator("html")).to_have_attribute("data-theme", "light")
+    expect(page.locator("body")).to_have_css("background-color", "rgb(238, 241, 246)")
+    page.emulate_media(color_scheme="dark")
+    expect(page.locator("body")).to_have_css("background-color", "rgb(16, 21, 29)")
 
 
 def test_the_first_drawing_is_already_dark(open_page):

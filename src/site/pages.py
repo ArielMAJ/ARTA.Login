@@ -7,6 +7,8 @@ from typing import Any
 from fastapi import Request, Response
 from fastapi.templating import Jinja2Templates
 
+from src.configs.envs import Config
+
 FOLDER = Path(__file__).parent
 WORDS: dict[str, dict[str, Any]] = {
     file.stem: json.loads(file.read_text(encoding="utf-8"))
@@ -14,6 +16,14 @@ WORDS: dict[str, dict[str, Any]] = {
 }
 DEFAULT = "en"
 LANGUAGE_COOKIE = "arta_language"
+
+IS_SECURE = Config.SITE_URL.startswith("https://")
+
+
+def cookie_name(name: str) -> str:
+    """With the prefix, browsers refuse one that another subdomain tries to put here."""
+    return f"__Host-{name}" if IS_SECURE else name
+
 
 templates = Jinja2Templates(directory=FOLDER / "templates")
 
@@ -56,6 +66,13 @@ def render(
 ) -> Response:
     language = language_of(request)
     words = WORDS[language]
+    flow = values.get("flow")
+    headers = {}
+    if flow:
+        # Browsers also apply this to where a form ends up, which is the app
+        headers["Content-Security-Policy"] = HEADERS["Content-Security-Policy"].replace(
+            "form-action 'self'", f"form-action 'self' {flow.answers_to}"
+        )
     return templates.TemplateResponse(
         request,
         f"{page}.html",
@@ -67,4 +84,5 @@ def render(
             **values,
         },
         status_code=status,
+        headers=headers,
     )
