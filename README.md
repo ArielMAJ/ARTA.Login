@@ -124,6 +124,8 @@ Optional. With [ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notificatio
 | `POST /auth/password-reset/confirm` | Changes the password, and ends every session |
 
 - The links open `APP_URL`, at `/confirm-email#token=...` or `/reset-password#token=...`. The page sends the token back here.
+- The emails are in the language of `Accept-Language`, which the project sends with what the person is using. Without it, they are in the last one that the person used, in any project.
+- `POST /user/languages` with `{"emails": [...]}` says the language of each person, to write to them. It needs a login, and is `null` when it isn't known.
 - A link works once, for 24 hours to confirm and 1 hour to reset. Asking for another one cancels it.
 - `GET /user/me` says if the email is confirmed. Deciding what that changes is up to each app.
 
