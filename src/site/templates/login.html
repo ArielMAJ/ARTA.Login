@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% import "parts.html" as parts %}
+{% block title %}{{ t.login }}{% endblock %}
+{% block card %}
+<h1>{{ t.login }}</h1>
+{% if changed %}<p class="notice good" role="status">{{ t.reset_done }}</p>{% endif %}
+{{ parts.problem(error) }}
+<form method="post" action="/login">
+  {{ parts.email(t, email, not email) }}
+  {{ parts.password(t, t.password) }}
+  <p class="beside"><a href="/forgot-password">{{ t.forgot }}</a></p>
+  <button class="main">{{ t.login }}</button>
+</form>
+<p class="other">{{ t.no_account }} <a href="/signup">{{ t.signup }}</a></p>
+{% endblock %}

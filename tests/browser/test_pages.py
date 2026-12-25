@@ -1,0 +1,154 @@
+"""Using the pages of the ARTA account as a person does."""
+
+import re
+
+import pytest
+from playwright.sync_api import expect
+
+from tests.browser.conftest import COMPUTER, PHONE
+
+PASSWORD = "First-password-1!"
+NEW_PASSWORD = "Second-password-2!"
+PAGES = ("/login", "/signup", "/forgot-password", "/reset-password", "/confirm-email")
+
+
+def sign_up(page, email):
+    page.goto("/signup")
+    page.get_by_label("Name and surname").fill("Ana Souza")
+    page.get_by_label("Email").fill(email)
+    page.get_by_label("Password", exact=True).fill(PASSWORD)
+    page.get_by_role("button", name="Create account").click()
+    expect(page.get_by_role("heading", name="Your apps")).to_be_visible()
+
+
+@pytest.mark.parametrize("size", [PHONE, COMPUTER], ids=["phone", "computer"])
+def test_sign_up_confirm_and_log_out(open_page, link, email, size):
+    page = open_page(size)
+    sign_up(page, email)
+    expect(page.get_by_text("isn't confirmed yet")).to_be_visible()
+
+    page.goto(link("confirm-email", email))
+    assert "token" not in page.url
+    page.get_by_role("button", name="Confirm email").click()
+    expect(page.get_by_role("heading", name="Your email is confirmed")).to_be_visible()
+    page.get_by_role("link", name="Continue").click()
+    expect(page.get_by_text("isn't confirmed yet")).to_have_count(0)
+
+    page.get_by_role("button", name="Log out").click()
+    expect(page).to_have_url(re.compile("/login$"))
+
+
+def test_reset_the_password_and_change_the_language_midway(open_page, link, email):
+    sign_up(open_page(), email)
+    page = open_page()
+    page.goto("/login")
+    page.get_by_role("link", name="Forgot your password?").click()
+    page.get_by_label("Email").fill(email)
+    page.get_by_role("button", name="Send link").click()
+    expect(page.get_by_role("heading", name="Look at your email")).to_be_visible()
+
+    page.goto(link("reset-password", email))
+    page.locator(".languages summary").click()
+    page.get_by_role("button", name="Português").click()
+    page.get_by_label("Nova senha").fill(NEW_PASSWORD)
+    page.get_by_role("button", name="Trocar senha").click()
+    expect(page.get_by_role("status")).to_contain_text("Sua senha foi trocada")
+    page.get_by_label("E-mail").fill(email)
+    page.get_by_label("Senha", exact=True).fill(NEW_PASSWORD)
+    page.get_by_role("button", name="Entrar").click()
+    expect(page.get_by_role("heading", name="Seus apps")).to_be_visible()
+
+
+def test_a_link_without_its_token(open_page):
+    page = open_page()
+    page.goto("/confirm-email")
+    expect(page.get_by_role("alert")).to_contain_text("already used or is too old")
+    expect(page.get_by_role("button", name="Confirm email")).to_be_disabled()
+
+
+def test_a_wrong_password_keeps_the_email(open_page, email):
+    page = open_page()
+    page.goto("/login")
+    page.get_by_label("Email").fill(email)
+    page.get_by_label("Password", exact=True).fill("wrong")
+    page.get_by_role("button", name="Show").click()
+    expect(page.get_by_label("Password", exact=True)).to_have_attribute("type", "text")
+    page.get_by_role("button", name="Log in").click()
+    expect(page.get_by_role("alert")).to_contain_text("is wrong")
+    expect(page.get_by_label("Email")).to_have_value(email)
+
+
+def mode(page):
+    return page.evaluate("document.documentElement.dataset.theme")
+
+
+def drag(page, share):
+    """Moves the thumb by this share of the way, slowly, without releasing it."""
+    box = page.get_by_role("switch").bounding_box()
+    dark = mode(page) == "dark"
+    x, y = box["x"] + box["width"] * (0.75 if dark else 0.25), box["y"] + 20
+    page.mouse.move(x, y)
+    page.mouse.down()
+    way = (box["width"] / 2 - 4) * share * (-1 if dark else 1)
+    for step in range(1, 21):
+        page.mouse.move(x + way * step / 20, y)
+        page.wait_for_timeout(15)
+    page.wait_for_timeout(50)
+
+
+def test_light_and_dark(open_page):
+    page = open_page(color_scheme="dark")
+    page.goto("/login")
+    switch = page.get_by_role("switch", name="Dark mode")
+    expect(switch).to_be_checked()
+    for side in (5, 80):
+        before = mode(page)
+        switch.click(position={"x": side, "y": 20})
+        assert mode(page) != before
+    page.wait_for_timeout(400)
+    drag(page, 0.4)
+    assert mode(page) == "dark"
+    page.mouse.move(0, 0)
+    page.mouse.up()
+    page.reload()
+    page.evaluate("localStorage.setItem('arta_theme', 'light')")
+    page.reload()
+    assert mode(page) == "light"
+    drag(page, 0.8)
+    assert mode(page) == "dark", "it changes before being released"
+    page.mouse.up()
+    assert mode(page) == "dark"
+    page.reload()
+    assert mode(page) == "dark"
+    page.locator(".languages summary").click()
+    page.get_by_role("button", name="Same mode as the device").click()
+    expect(page.locator("#automatic")).to_have_attribute("aria-pressed", "true")
+    page.emulate_media(color_scheme="light")
+    expect(page.locator("html")).to_have_attribute("data-theme", "light")
+
+
+def test_the_first_drawing_is_already_dark(open_page):
+    page = open_page(color_scheme="dark")
+    page.route("**/site.js", lambda route: route.abort())
+    page.goto("/login")
+    color = page.evaluate("getComputedStyle(document.body).backgroundColor")
+    page.problems.clear()
+    assert color == "rgb(16, 21, 29)"
+
+
+@pytest.mark.parametrize("locale", ["en-US", "pt-BR", "es-MX"])
+def test_nothing_goes_out_of_a_small_screen(open_page, email, locale):
+    page = open_page({"width": 320, "height": 568}, locale=locale)
+    for path in PAGES:
+        page.goto(path)
+        width = page.evaluate("document.documentElement.scrollWidth")
+        assert width <= 320, path
+        page.locator(".languages summary").click()
+        box = page.locator(".languages form").bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= 320, path
+
+
+def test_without_javascript(open_page, email):
+    page = open_page(java_script_enabled=False)
+    sign_up(page, email)
+    expect(page.get_by_role("switch")).to_have_count(0)

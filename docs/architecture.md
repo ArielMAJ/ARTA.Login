@@ -14,10 +14,16 @@ flowchart LR
     sso --> database[("PostgreSQL<br/><i>accounts</i>")]
     sso --> redis[("Redis<br/><i>logins and counts of attempts</i>")]
     sso -->|"links to confirm and reset"| notifications["ARTA.Notifications"]
+    person -->|"ARTA account"| site["Site of the ARTA account<br/><i>this repository, with SITE_URL</i>"]
+    site --> database
+    site --> redis
+    site --> notifications
 ```
 
-Each app of the database has its own accounts, and the token of one app doesn't work in another. The projects of the settings, from before
-the apps, share the accounts that are of no app.
+The API only answers to servers with a key. The site is open to everyone, so it runs apart and has nothing of the API.
+
+Each app of the database has its own accounts, and the token of one app doesn't work in another. The accounts
+that are of no app are ARTA accounts. The projects of the settings, from before the apps, also use them.
 
 ## 2. Components
 
@@ -42,6 +48,20 @@ flowchart TD
     limits --> redis
     notificationService --> notifications["ARTA.Notifications"]
 ```
+
+The site has the same services, with pages in the place of the entrypoints:
+
+```mermaid
+flowchart TD
+    request(["Form"]) --> size["SizeLimitMiddleware"]
+    size --> protect["site/app<br/><i>is it from the site itself? too many? and the headers</i>"]
+    protect --> routes["site/routes<br/><i>the login is in a cookie</i>"]
+    routes --> services["AuthService, UserService, EmailLinkService"]
+    routes --> pages["site/pages<br/><i>language, words and templates</i>"]
+```
+
+The token of a link comes after the `#`, which never reaches a server by itself. The page takes it out of the address, and it
+is only used when the person presses the button, since the scanners of some mailboxes open every link.
 
 ## 3. How a login works
 

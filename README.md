@@ -96,6 +96,20 @@ python -m src.manage_apps list
 - The types are `password`, `arta`, `google`, `github` and `apple`. Only `password` works for now. The app asks which ones to show in `GET /auth/methods`.
 - **From the first app on, every request needs a key**, so give it to the server that already uses this one before anything else. `--take-accounts` makes the accounts from before belong to the first app, with the same ids. People have to log in again.
 
+## The site of the ARTA account
+
+The accounts that are of no app are ARTA accounts. Their pages are in `src/site`: sign up, log in, confirm the email, choose a new password, and the apps that accept the account. In English, Portuguese and Spanish, light and dark.
+
+With `SITE_URL`, this service has only those pages, and nothing of the API. So the site and the API run apart, with the same database, Redis and `SECRET_KEY`, and only the site is open to everyone:
+
+```bash
+SITE_URL=http://localhost:3000 make run
+```
+
+- Register the first app with `--take-accounts` before opening the site. Until then, the accounts of the projects in the settings are of no app, so they would open it too.
+- `SITE_URL` is also where the links of its emails go, so ARTA.Notifications has to accept that address.
+- The login is in a cookie that scripts can't read, and only forms of the site itself are accepted.
+
 ## Projects in the settings
 
 The way from before the apps, which still works. Use an app for new ones.
@@ -150,10 +164,11 @@ On Vercel, each new version updates the database by itself before its first requ
 
 ## Testing
 
-Running automated tests:
+Running automated tests, and then the ones that open the site in Chromium (`playwright install chromium`):
 
 ```bash
 make test
+pytest tests/browser
 ```
 
 GitHub checks every pull request. Each run of **Tests** shows a report with the quality of the code (Ruff) and how much of it the tests cover. **Security** looks for secrets and known vulnerabilities, and what **CodeQL** finds is in the Security tab.

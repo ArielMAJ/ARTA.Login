@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "arta-sso"
-version = "2.5.1"
+version = "2.7.0"
 description = "One login for any project."
 authors = ["ArielMAJ <ariel.maj@hotmail.com>"]
 readme = "README.md"
@@ -23,6 +23,7 @@ argon2-cffi = "^25.1"
 python-multipart = "^0.0.37"
 pydantic = {extras = ["email"], version = "^2.11.4"}
 redis = "^8"
+jinja2 = "^3.1"
 
 
 [tool.poetry.group.dev.dependencies]
@@ -33,6 +34,11 @@ pytest-cov = "^7.1"
 coverage = "^7.8.0"
 pytest-asyncio = "^1.5"
 pytest-mock = "^3.14.0"
+playwright = "^1.66"
+
+[tool.pytest.ini_options]
+# tests/browser runs apart, as the browser has an event loop of its own
+testpaths = ["tests/unit", "tests/e2e"]
 
 [tool.coverage.run]
 branch=true

@@ -87,6 +87,12 @@ RESET = RateLimit(5, 60 * 60, name="reset")
 """Asking to reset the password of one email, with or without an account"""
 CONFIRMATION = RateLimit(5, 60 * 60, name="confirmation")
 """One person asking for another link to confirm the email"""
+SITE_TRIES = RateLimit(60, 15 * 60, name="site-tries")
+"""Forms of the site that one address sends"""
+SITE_ACCOUNTS = RateLimit(30, 60 * 60, name="site-accounts")
+"""New ARTA accounts of one address, which a whole classroom can share"""
+SITE_REQUESTS = RateLimit(300)
+"""Pages of the site that one address opens"""
 REQUESTS = RateLimit(600)
 """Requests of one session, or of one address without a session"""
 WRONG_KEYS = RateLimit(60)

@@ -73,6 +73,11 @@ class AuthService:
         project: CurrentProject,
         token: Annotated[str, Depends(oauth2_scheme)],
     ) -> Login:
+        return await AuthService.login_of(project, token)
+
+    @staticmethod
+    async def login_of(project: Project, token: str) -> Login:
+        """Whose it is, or an error when it doesn't work anymore in this project."""
         try:
             payload = jwt.decode(
                 token,

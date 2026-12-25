@@ -6,7 +6,7 @@ from src.configs.envs import Config
 def main() -> None:
     """Entrypoint of the application."""
     uvicorn.run(
-        "src.app:get_app",
+        "src.site.app:get_site" if Config.SITE_URL else "src.app:get_app",
         workers=Config.WORKERS_COUNT,
         host=Config.HOST,
         port=Config.PORT,
