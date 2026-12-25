@@ -12,7 +12,7 @@ from loguru import logger
 from sqlalchemy import delete, update
 from sqlalchemy.dialects.postgresql import insert
 
-from src.configs.envs import Config
+from src.configs.projects import Project
 from src.database.models.email_tokens import EmailToken
 from src.database.models.users import User
 from src.exceptions.http_exceptions import (
@@ -36,11 +36,11 @@ or a quick answer would say that the account doesn't exist.
 
 class EmailLinkService:
     @classmethod
-    async def send_confirmation(cls, user: User) -> None:
-        cls._require_emails()
+    async def send_confirmation(cls, project: Project, user: User) -> None:
+        cls._require_emails(project)
         if user.is_email_confirmed:
             return
-        await cls._send_link(user, "confirm")
+        await cls._send_link(project, user, "confirm")
 
     @classmethod
     async def confirm(cls, token: str) -> None:
@@ -50,20 +50,20 @@ class EmailLinkService:
         )
 
     @classmethod
-    async def request_reset(cls, email: str) -> None:
+    async def request_reset(cls, project: Project, email: str) -> None:
         """Ends the same way whether or not there is an account."""
-        cls._require_emails()
+        cls._require_emails(project)
         started = time.monotonic()
         user = await User.get_by_email(email)
         if user and user.can_enter:
             try:
-                await cls._send_link(user, "reset")
+                await cls._send_link(project, user, "reset")
             except EmailNotSentException:
                 pass  # Already in the log. Saying it would show that the account exists
         await asyncio.sleep(max(0, ANSWER_AFTER_SECONDS - (time.monotonic() - started)))
 
     @classmethod
-    async def reset(cls, token: str, password: str) -> None:
+    async def reset(cls, project: Project, token: str, password: str) -> None:
         """Changes the password and logs out everywhere."""
         user_id = await cls._use(token, "reset")
         user = await User.get_by_id(user_id)
@@ -82,14 +82,15 @@ class EmailLinkService:
         )
         await cls.forget_links(user_id)
         await db.session.commit()
-        if not Config.NOTIFICATIONS.ENABLED:
+        if not NotificationService.settings_of(project):
             return
         try:
             await NotificationService.send(
+                project,
                 "password-changed",
                 email,
                 name,
-                f"{Config.NOTIFICATIONS.APP_URL}/forgot-password",
+                "forgot-password",
                 None,
             )
         except EmailNotSentException:
@@ -102,7 +103,7 @@ class EmailLinkService:
         )
 
     @classmethod
-    async def _send_link(cls, user: User, purpose: Purpose) -> None:
+    async def _send_link(cls, project: Project, user: User, purpose: Purpose) -> None:
         template, page, minutes = {
             "confirm": ("confirm-email", "confirm-email", CONFIRM_MINUTES),
             "reset": ("reset-password", "reset-password", RESET_MINUTES),
@@ -126,8 +127,9 @@ class EmailLinkService:
         # Before sending, so the link already works when it arrives
         await db.session.commit()
         # After the "#", which browsers never send to a server, so it isn't in any log
-        link = f"{Config.NOTIFICATIONS.APP_URL}/{page}#token={token}"
-        await NotificationService.send(template, email, name, link, minutes)
+        await NotificationService.send(
+            project, template, email, name, f"{page}#token={token}", minutes
+        )
         logger.info(f"Email {template} sent to user {user_id}")
 
     @classmethod
@@ -152,6 +154,6 @@ class EmailLinkService:
         return hashlib.sha256(token.encode()).hexdigest()
 
     @staticmethod
-    def _require_emails() -> None:
-        if not Config.NOTIFICATIONS.ENABLED:
+    def _require_emails(project: Project) -> None:
+        if not NotificationService.settings_of(project):
             raise EmailsNotAvailableException()

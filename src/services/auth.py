@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, Union
 
@@ -8,19 +9,29 @@ from fastapi.security import OAuth2PasswordBearer
 from loguru import logger
 
 from src.configs.envs import Config
+from src.configs.projects import Project
 from src.database.models.users import User
 from src.exceptions.http_exceptions import (
     CredentialsException,
     InvalidPermissionLevelException,
+    LoggedInElsewhereException,
 )
+from src.services.session_service import SessionService, SessionState
 from src.utils.auth_util import (
     get_password_hash,
     needs_new_hash,
     verify_password_of,
 )
 from src.utils.enums import UserTypeEnum
+from src.utils.projects import CurrentProject
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
+
+
+@dataclass(frozen=True)
+class Login:
+    user: User
+    id: str
 
 
 class AuthService:
@@ -39,48 +50,61 @@ class AuthService:
         return user
 
     @staticmethod
-    def create_access_token(
-        data: dict, expires_delta_in_minutes: Union[int, None] = None
-    ):
-        to_encode = data.copy()
-        expires_at = datetime.now(timezone.utc) + timedelta(
-            minutes=expires_delta_in_minutes or Config.AUTH.ACCESS_TOKEN_EXPIRE_MINUTES
-        )
-        to_encode.update({"exp": expires_at})
+    async def start_session(project: Project, user: User) -> tuple[str, datetime]:
+        """Returns the token and when it ends."""
+        expires_at = datetime.now(timezone.utc) + timedelta(minutes=project.max_minutes)
+        to_encode = {
+            # What it opens. The other projects refuse it
+            "aud": project.id,
+            "sub": user.email,
+            # Also the number, since another person can have the same email later
+            "uid": user.id,
+            "ver": user.session_version,
+            "jti": await SessionService.start(project, user.id),
+            "exp": expires_at,
+        }
         encoded_jwt = jwt.encode(
             to_encode, Config.AUTH.SECRET_KEY, algorithm=Config.AUTH.ALGORITHM
         )
         return encoded_jwt, expires_at
 
-    # @staticmethod
-    async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
+    @staticmethod
+    async def get_current_login(
+        project: CurrentProject,
+        token: Annotated[str, Depends(oauth2_scheme)],
+    ) -> Login:
         try:
             payload = jwt.decode(
                 token,
                 Config.AUTH.SECRET_KEY,
                 algorithms=[Config.AUTH.ALGORITHM],
-                options={"require": ["exp", "sub", "uid"]},
+                audience=project.id,
+                options={"require": ["aud", "exp", "sub", "uid", "ver", "jti"]},
             )
-            # Tokens from before sessions had versions are like the first version
-            session_version = payload.get("ver", 0)
         except jwt.InvalidTokenError:
             raise CredentialsException()
         user: Union[User, None] = await User.get_by_id(payload["uid"])
         if (
             user is None
             or user.email != payload["sub"]
-            or user.session_version != session_version
+            or user.session_version != payload["ver"]
         ):
             raise CredentialsException()
-        return user
+        if not user.can_enter:
+            raise CredentialsException()
+        # Last, so that only who could get in keeps the login going
+        state = await SessionService.use(project, user.id, payload["jti"])
+        if state is SessionState.REPLACED:
+            raise LoggedInElsewhereException()
+        if state is not SessionState.ACTIVE:
+            raise CredentialsException()
+        return Login(user, payload["jti"])
 
     @staticmethod
     async def get_current_active_user(
-        current_user: Annotated[User, Depends(get_current_user)],
-    ):
-        if not current_user.can_enter:
-            raise CredentialsException()
-        return current_user
+        login: Annotated[Login, Depends(get_current_login)],
+    ) -> User:
+        return login.user
 
     @staticmethod
     async def is_admin(

@@ -46,6 +46,31 @@ class CredentialsException(HTTPException):
         )
 
 
+class LoggedInElsewhereException(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=[{"type": "replaced", "msg": "You logged in somewhere else."}],
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+class UnknownProjectException(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=[{"type": "project", "msg": "Unknown or missing API-KEY."}],
+        )
+
+
+class SessionsUnavailableException(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=[{"msg": "The login service is not available. Try again soon."}],
+        )
+
+
 class InvalidPermissionLevelException(HTTPException):
     def __init__(self):
         super().__init__(

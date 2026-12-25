@@ -1,12 +1,24 @@
+from dataclasses import dataclass
 from uuid import uuid4
 
 import httpx
 from loguru import logger
 
 from src.configs.envs import Config
-from src.exceptions.http_exceptions import EmailNotSentException
+from src.configs.projects import Project
+from src.exceptions.http_exceptions import (
+    EmailNotSentException,
+    EmailsNotAvailableException,
+)
 
 TIMEOUT_SECONDS = 40
+
+
+@dataclass(frozen=True)
+class Settings:
+    url: str
+    api_key: str
+    app_url: str
 
 
 class NotificationService:
@@ -16,22 +28,43 @@ class NotificationService:
     """
 
     @staticmethod
+    def settings_of(project: Project) -> Settings | None:
+        """None when this project sends no emails."""
+        common = Config.NOTIFICATIONS
+        api_key = project.notifications_api_key or common.API_KEY
+        app_url = project.app_url or common.APP_URL
+        if not (common.URL and api_key and app_url):
+            return None
+        return Settings(common.URL, api_key, app_url)
+
+    @classmethod
     async def send(
-        template: str, to: str, name: str, link: str, expires_in_minutes: int | None
+        cls,
+        project: Project,
+        template: str,
+        to: str,
+        name: str,
+        page: str,
+        expires_in_minutes: int | None,
     ) -> None:
-        """Fails if the email wasn't sent. Never logs the link."""
-        settings = Config.NOTIFICATIONS
+        """
+        Fails if the email wasn't sent. Its link opens a page of the app of the project,
+        and is never logged.
+        """
+        settings = cls.settings_of(project)
+        if not settings:
+            raise EmailsNotAvailableException()
         body = {
             "template": template,
             "to": to,
             "name": name,
-            "link": link,
+            "link": f"{settings.app_url}/{page}",
             "expires_in_minutes": expires_in_minutes,
             "idempotency_key": str(uuid4()),
         }
-        headers = {"API-KEY": settings.API_KEY}
-        if settings.BYPASS_SECRET:
-            headers["x-vercel-protection-bypass"] = settings.BYPASS_SECRET
+        headers = {"API-KEY": settings.api_key}
+        if Config.NOTIFICATIONS.BYPASS_SECRET:
+            headers["x-vercel-protection-bypass"] = Config.NOTIFICATIONS.BYPASS_SECRET
         try:
             async with httpx.AsyncClient(
                 # Tries again only when it couldn't connect
@@ -39,7 +72,7 @@ class NotificationService:
                 timeout=TIMEOUT_SECONDS,
             ) as client:
                 response = await client.post(
-                    f"{settings.URL}/emails", json=body, headers=headers
+                    f"{settings.url}/emails", json=body, headers=headers
                 )
         except httpx.HTTPError as error:
             logger.error(f"Email {template} wasn't sent: {type(error).__name__}")

@@ -89,6 +89,37 @@ These steps assume you have `make` installed. If you don't have it, copy and run
    - The FastAPI server will be available at `http://localhost:3000`.
    - API documentation can be accessed at `http://localhost:3000/docs`.
 
+## Projects
+
+One login service for many projects. The accounts are the same in all of them, and each project has its own key and logins:
+
+1. `make project-key` makes the key. The project sends it in the `API-KEY` header, from its server and never from a browser.
+2. `PROJECTS` registers it here, with the SHA-256 of the key:
+
+   ```json
+   [{"id": "finances", "keys_sha256": ["..."], "app_url": "https://finances.example.com"}]
+   ```
+
+| Setting | What | Default |
+| --- | --- | --- |
+| `id` | Goes in the tokens, so that one project doesn't accept the tokens of another | |
+| `keys_sha256` | More than one while a key is being changed | |
+| `idle_minutes` | A login ends after this long without use | 30 |
+| `max_minutes` | And this long after it started, even if used | 480 |
+| `one_login` | A new login ends the one that the account had in this project | `true` |
+| `app_url`, `notifications_api_key` | Where the links of the emails go, and the key of this project in ARTA.Notifications | `APP_URL`, `NOTIFICATIONS_API_KEY` |
+
+Without `PROJECTS` there is only one project, which needs no key.
+
+## Sessions
+
+The token says who the person is, and Redis (`REDIS_URL`) says in every request if that login still works:
+
+- When it ended because of a new one, the answer is a 401 with `"type": "replaced"`, so that the app can say why.
+- `POST /auth/logout` ends it. A new password, a new email and deleting the account end the logins of every project.
+- Redis also counts the tries, so the limits are the same for any number of instances. This service keeps nothing between requests.
+- Without Redis nobody gets in (503). `GET /ready` says if it works, so check it after connecting one. On a server, use one with TLS (`rediss://`).
+
 ## Emails
 
 Optional. With [ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notifications) running and the last settings of `.env.example`, people confirm their emails and can choose a new password:
