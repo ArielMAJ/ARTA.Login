@@ -10,9 +10,14 @@ def anyio_backend():
     return "asyncio"
 
 
+@pytest.fixture(scope="session")
+async def app():
+    """One for all the tests, as each app connects to the database by itself."""
+    return get_app()
+
+
 @pytest.fixture(scope="function")
-async def client():
-    app = get_app()
+async def client(app):
     async with lifespan(app):
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
