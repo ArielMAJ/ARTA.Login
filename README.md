@@ -118,12 +118,6 @@ SITE_URL=http://localhost:3000 make run
 - `SITE_URL` is also where the links of its emails go, so ARTA.Notifications has to accept that address.
 - The login is in a cookie that scripts can't read, and only forms of the site itself are accepted.
 
-### The panel
-
-The site has a panel to manage the apps, in `/admin`: create one, choose its types of login, change its addresses and keys, turn it off, and see who changed what. `SITE_ADMINS` has the emails of who can use it, separated by commas. They need an ARTA account with that email confirmed, and write the password again before entering. Everyone else sees a page that doesn't exist.
-
-The first app isn't created there, since from it on every server needs a key: use the command.
-
 ### Continue with ARTA
 
 Other apps log people in with the ARTA account by OpenID Connect: authorization code, always with PKCE (`S256`). Any library works, with the address of the site. It finds the rest in `/.well-known/openid-configuration`.

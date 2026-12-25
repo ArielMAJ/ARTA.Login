@@ -1,6 +1,6 @@
 """
 What the backoffice changes in the apps. All of it is written in the history, with who did
-it, as in the panel of the site.
+it.
 """
 
 from uuid import UUID
