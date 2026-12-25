@@ -15,7 +15,7 @@ from tests.e2e.entrypoints.test_apps import Caller, apps, database
 from tests.e2e.entrypoints.test_apps import email
 from tests.e2e.entrypoints.test_email_links import outbox
 
-__all__ = ["apps", "database", "email", "outbox"]
+__all__ = ["apps", "database", "email", "outbox", "pytestmark"]
 pytestmark = pytest.mark.anyio
 SITE = "https://shop.test"
 WHAT = {
