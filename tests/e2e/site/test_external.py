@@ -96,7 +96,8 @@ async def test_someone_new(servers, person, email):
     again = (await one.open(person, redirect_uri=PHONE)).json()
     assert (await one.me(again["access_token"]))["id"] == me["id"]
     # In another app it is another account
-    assert (await two.open(person)).json()["missing"] == "account"
+    elsewhere = await two.open(person)
+    assert elsewhere.json()["missing"] == "account"
     # Without a password, none is right
     for password in ("none", "", PASSWORD):
         assert (await one.log_in(email, password)).status_code != 200
@@ -154,20 +155,22 @@ async def test_connecting_from_inside(servers, person, email):
     token = done.json()["access_token"]
     shown = await one.ask("GET", "/auth/external", token)
     assert shown.json()["providers"] == ["arta"]
-    assert (await one.me((await one.open(person)).json()["access_token"]))[
-        "id"
-    ] == account
+    again = (await one.open(person)).json()
+    me = await one.me(again["access_token"])
+    assert me["id"] == account
 
     # The same ARTA account doesn't open two accounts of the same app
     await one.register(email, NEW_PASSWORD)
     second = await one.token(email, NEW_PASSWORD)
-    assert (await one.open(person, second)).status_code == 409
+    refused = await one.open(person, second)
+    assert refused.status_code == 409
 
     token = await one.token(other_email, NEW_PASSWORD)
     body = {"provider": "arta"}
     gone = await one.ask("POST", "/auth/external/disconnect", token, json=body)
     assert gone.status_code == 204
-    assert (await one.open(person)).json()["missing"] == "password"
+    again = await one.open(person)
+    assert again.json()["missing"] == "password"
 
 
 async def test_the_only_way_in_stays(servers, person, email):
@@ -231,7 +234,8 @@ async def test_blocked_and_turned_off(servers, person, email):
         await db.session.execute(
             update(User).where(User.id == account["id"]).values(is_blocked=True)
         )
-    assert (await one.open(person)).status_code == 401
+    refused = await one.open(person)
+    assert refused.status_code == 401
     body = await one.code(person)
     async with db(commit_on_exit=True):
         await AppService.set_methods(one.site.slug, ["password"])
