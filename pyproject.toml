@@ -10,12 +10,12 @@ license = "MIT"
 python = "^3.12"
 fastapi = "^0.168.4"
 uvicorn = {extras = ["standard"], version = "^0.58.0"}
-loguru = "^0.7.3"
-httpx = "^0.28.1"
+loguru = "^0.8.0"
+httpx = "^0.29.0"
 alembic = "^1.20"
-sqlalchemy = {extras = ["asyncio"], version = "~2.0.51"}
+sqlalchemy = {extras = ["asyncio"], version = "~2.1.10"}
 asyncpg = "^0.32.0"
-fastapi-async-sqlalchemy = "^0.6.1"
+fastapi-async-sqlalchemy = "^0.8.1"
 psycopg = "^3.2.9"
 pyjwt = "^2.15"
 bcrypt = "^5.0"
