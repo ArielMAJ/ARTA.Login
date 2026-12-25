@@ -6,6 +6,8 @@ It is made with FastAPI, Postgres (SQLAlchemy and Alembic) and Redis, which know
 
 It began from [FastAPI-backend-template](https://github.com/ArielMAJ/FastAPI-backend-template), which is only for starting new services.
 
+How the parts fit together: [docs/architecture.md](docs/architecture.md).
+
 ## Installation and Setup
 
 ### Prerequisites
