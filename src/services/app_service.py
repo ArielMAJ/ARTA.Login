@@ -17,7 +17,7 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 
 
 class WrongApp(ValueError):
-    """What is wrong is a name, for the panel to say it in the language of the person."""
+    """What is wrong is a name, for the backoffice to say it in the language of the person."""
 
     def __init__(self, what: str, text: str):
         super().__init__(text)

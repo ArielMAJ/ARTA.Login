@@ -22,7 +22,6 @@ from src.services.auth import AuthService
 from src.services.email_link_service import EmailLinkService
 from src.services.session_service import SessionService
 from src.services.user_service import UserService
-from src.site.admin import is_admin, page_of
 from src.site.openid import flow_for
 from src.site.pages import IS_SECURE, LANGUAGE_COOKIE, WORDS, language_of, render
 from src.site.session import ARTA, COOKIE, login_of
@@ -89,7 +88,6 @@ async def apps_page(
         problem,
         user=user,
         apps=apps,
-        is_admin=is_admin(user),
         **values,
     )
 
@@ -314,10 +312,9 @@ async def choose_language(
     language: Text = "", page: Text = "/", flow: Text = ""
 ) -> Response:
     # From here, and never what was written, which could be the address of another site
-    pages = ["/admin", "/admin/unlock"]
-    pages += [route.path for route in router.routes if "GET" in route.methods]
+    pages = [route.path for route in router.routes if "GET" in route.methods]
     known = next((path for path in pages if path == page), None)
-    response = go_to(known or page_of(page) or "/", flow)
+    response = go_to(known or "/", flow)
     chosen = next((tag for tag in WORDS if tag == language), None)
     if chosen:
         response.set_cookie(

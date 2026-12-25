@@ -44,11 +44,3 @@
 <noscript><p class="notice bad">{{ t.needs_script }}</p></noscript>
 <p class="notice bad" id="no-token" role="alert" hidden>{{ t.errors.link }}</p>
 {% endmacro %}
-
-{% macro line(name, label, value="", hint="", required=false) %}
-<div class="field">
-  <label for="{{ name }}">{{ label }}</label>
-  <input id="{{ name }}" name="{{ name }}" value="{{ value or '' }}" maxlength="255" autocapitalize="none" autocomplete="off" spellcheck="false"{% if required %} required{% endif %}{% if hint %} aria-describedby="{{ name }}-hint"{% endif %}>
-  {% if hint %}<p class="hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
-</div>
-{% endmacro %}

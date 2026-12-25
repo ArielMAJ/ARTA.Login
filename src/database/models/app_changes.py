@@ -5,7 +5,7 @@ from src.database.models.model_base import ModelBase
 
 
 class AppChange(ModelBase):
-    """What someone did in the panel. Never with a key."""
+    """What someone did in the backoffice. Never with a key."""
 
     __tablename__ = "app_changes"
 
@@ -17,5 +17,5 @@ class AppChange(ModelBase):
     )
     """Empty when the account of who did it was deleted"""
     what: Mapped[str] = mapped_column(String(20), nullable=False)
-    """One of the names in `changes` of the languages"""
+    """The backoffice translates it"""
     detail: Mapped[str] = mapped_column(String(255), nullable=False, default="")
