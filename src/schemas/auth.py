@@ -2,6 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from src.configs.projects import LoginMethod
 from src.schemas.user import PasswordRules
 
 
@@ -35,3 +36,7 @@ class LinkToken(BaseModel):
 
 class NewPassword(PasswordRules, LinkToken):
     pass
+
+
+class LoginMethodsOut(BaseModel):
+    methods: list[LoginMethod]

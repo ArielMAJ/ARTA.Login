@@ -1,6 +1,6 @@
 # ARTA.SSO
 
-One login for any project: accounts, sessions, and emails to confirm an address or choose a new password. Each project has its own key and its own logins, and the accounts are the same in all of them.
+One login for any project: accounts, sessions, and emails to confirm an address or choose a new password. Each app has its own key, accounts and types of login.
 
 It is made with FastAPI, Postgres (SQLAlchemy and Alembic) and Redis, which knows which logins still work.
 
@@ -81,7 +81,24 @@ These steps assume you have `make` installed. If you don't have it, copy and run
    - The FastAPI server will be available at `http://localhost:3000`.
    - API documentation can be accessed at `http://localhost:3000/docs`.
 
-## Projects
+## Apps
+
+Each app has its own key, its own accounts and its own types of login. The same email can have an account in each app, with another password. Nobody sees or changes the accounts of another app, not even an admin.
+
+```bash
+python -m src.manage_apps add my-app "My App" https://my-app.example.com password
+python -m src.manage_apps methods my-app password google
+python -m src.manage_apps new-key my-app
+python -m src.manage_apps list
+```
+
+- The key is shown only once. The app sends it in the `API-KEY` header, from its server and never from a browser. To change it, `new-key` makes another, and both work meanwhile.
+- The types are `password`, `arta`, `google`, `github` and `apple`. Only `password` works for now. The app asks which ones to show in `GET /auth/methods`.
+- **From the first app on, every request needs a key**, so give it to the server that already uses this one before anything else. `--take-accounts` makes the accounts from before belong to the first app, with the same ids. People have to log in again.
+
+## Projects in the settings
+
+The way from before the apps, which still works. Use an app for new ones.
 
 One login service for many projects. The accounts are the same in all of them, and each project has its own key and logins:
 

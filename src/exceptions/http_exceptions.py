@@ -63,6 +63,16 @@ class UnknownProjectException(HTTPException):
         )
 
 
+class MethodNotAllowedException(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=[
+                {"type": "method", "msg": "This app doesn't have this type of login."}
+            ],
+        )
+
+
 class SessionsUnavailableException(HTTPException):
     def __init__(self):
         super().__init__(

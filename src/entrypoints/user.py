@@ -19,7 +19,7 @@ from src.services.auth import AuthService
 from src.services.user_service import UserService
 from src.utils.auth_util import verify_password_of
 from src.utils.languages import CurrentLanguage
-from src.utils.projects import CurrentProject
+from src.utils.projects import CurrentProject, OwnLoginProject
 from src.utils.rate_limits import PASSWORD, REGISTER
 
 router = APIRouter()
@@ -34,6 +34,7 @@ async def require_password(user: User, password: str | None) -> None:
 
 @router.get("/", response_model=List[UserOut])
 async def get_users(
+    project: CurrentProject,
     current_user: Annotated[User, Depends(AuthService.get_current_active_user)],
 ) -> List[UserOut]:
     """
@@ -44,11 +45,12 @@ async def get_users(
     """
     if not current_user.can_read_all:
         raise InvalidPermissionLevelException()
-    return await UserService().get_all()
+    return await UserService(project).get_all()
 
 
 @router.get("/me", response_model=UserOut)
 async def read_user_me(
+    project: CurrentProject,
     current_user: Annotated[User, Depends(AuthService.get_current_active_user)],
     language: CurrentLanguage,
 ):
@@ -58,20 +60,25 @@ async def read_user_me(
     """
     if not current_user.can_read_own:
         raise InvalidPermissionLevelException()
-    await UserService().remember_language(current_user, language)
+    await UserService(project).remember_language(current_user, language)
     return current_user
 
 
 @router.post("/languages", response_model=LanguagesOut)
 async def get_languages(
-    _: Annotated[User, Depends(AuthService.get_current_active_user)], people: EmailsIn
+    project: CurrentProject,
+    _: Annotated[User, Depends(AuthService.get_current_active_user)],
+    people: EmailsIn,
 ):
     """To write to each person in their language. Only with a login."""
-    return LanguagesOut(languages=await UserService().languages_of(people.emails))
+    return LanguagesOut(
+        languages=await UserService(project).languages_of(people.emails)
+    )
 
 
 @router.get("/{user_id}", response_model=UserOut)
 async def get_user(
+    project: CurrentProject,
     current_user: Annotated[User, Depends(AuthService.get_current_active_user)],
     user_id: int,
 ) -> UserOut:
@@ -88,7 +95,7 @@ async def get_user(
         return current_user
     if not current_user.can_read_all:
         raise InvalidPermissionLevelException()
-    return await UserService().get_user(user_id)
+    return await UserService(project).get_user(user_id)
 
 
 @router.post(
@@ -96,7 +103,7 @@ async def get_user(
     response_model=UserOut,
 )
 async def create_default_user(
-    project: CurrentProject, user: UserRegister, language: CurrentLanguage
+    project: OwnLoginProject, user: UserRegister, language: CurrentLanguage
 ):
     """
     Create a new default user.
@@ -108,11 +115,12 @@ async def create_default_user(
         User: The created User object.
     """
     await REGISTER.consume(project.id)
-    return await UserService().create_default_user(project, user, language)
+    return await UserService(project).create_default_user(user, language)
 
 
 @router.put("/{user_id}", response_model=None)
 async def update_user(
+    project: CurrentProject,
     current_user: Annotated[User, Depends(AuthService.get_current_active_user)],
     user_id: int,
     user: UserUpdate,
@@ -129,15 +137,16 @@ async def update_user(
     """
     if current_user.id == user_id and current_user.can_update_own:
         await require_password(current_user, user.current_password)
-        return await UserService().update_user(user_id, user)
+        return await UserService(project).update_user(user_id, user)
     if not current_user.can_update_all:
         raise InvalidPermissionLevelException()
-    await UserService().require_below(current_user, user_id)
-    return await UserService().update_user(user_id, user)
+    await UserService(project).require_below(current_user, user_id)
+    return await UserService(project).update_user(user_id, user)
 
 
 @router.delete("/{user_id}", response_model=None)
 async def delete_user(
+    project: CurrentProject,
     current_user: Annotated[User, Depends(AuthService.get_current_active_user)],
     user_id: int,
     confirmation: PasswordConfirmation | None = None,
@@ -152,8 +161,8 @@ async def delete_user(
         await require_password(
             current_user, confirmation.current_password if confirmation else None
         )
-        return await UserService().delete_user(user_id)
+        return await UserService(project).delete_user(user_id)
     if not current_user.can_delete_all:
         raise InvalidPermissionLevelException()
-    await UserService().require_below(current_user, user_id)
-    return await UserService().delete_user(user_id)
+    await UserService(project).require_below(current_user, user_id)
+    return await UserService(project).delete_user(user_id)
