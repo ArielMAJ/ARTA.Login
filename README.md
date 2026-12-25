@@ -1,10 +1,10 @@
-# ARTA.Login
+# ARTA.SSO
 
 One login for any project: accounts, sessions, and emails to confirm an address or choose a new password. Each project has its own key and its own logins, and the accounts are the same in all of them.
 
 It is made with FastAPI, Postgres (SQLAlchemy and Alembic) and Redis, which knows which logins still work.
 
-It began as a template for new services, called FastAPI-backend-template.
+It began from [FastAPI-backend-template](https://github.com/ArielMAJ/FastAPI-backend-template), which is only for starting new services.
 
 ## Installation and Setup
 
@@ -28,8 +28,8 @@ These steps assume you have `make` installed. If you don't have it, copy and run
 1. **Clone the Repository**
 
    ```bash
-   git clone https://github.com/ArielMAJ/ARTA.Login.git
-   cd ARTA.Login
+   git clone https://github.com/ArielMAJ/ARTA.SSO.git
+   cd ARTA.SSO
    ```
 
 2. **Set Up Environment Variables**
