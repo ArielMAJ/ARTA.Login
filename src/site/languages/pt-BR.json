@@ -88,6 +88,15 @@
         ]
       },
       {
+        "title": "Google e Apple",
+        "text": [],
+        "list": [
+          "Quando você escolhe um deles em um app, eles nos dizem quem você é: um número que só tem sentido para nós, seu nome e seu e-mail. Nunca vemos sua senha e não pedimos mais nada.",
+          "Guardamos esse número com a sua conta naquele app, para reconhecer você na próxima vez. Ele é apagado com a conta, ou quando você desconecta por lá.",
+          "Eles sabem que você entrou em um app da ARTA, mas não em qual."
+        ]
+      },
+      {
         "title": "No seu navegador",
         "text": [
           "Só usamos cookies de que o site precisa: um para o seu login, um para o idioma que você escolheu, e um enquanto um app espera você entrar. A escolha de claro ou escuro fica no seu navegador."

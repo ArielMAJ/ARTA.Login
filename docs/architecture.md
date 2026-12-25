@@ -13,11 +13,14 @@ flowchart LR
     project -->|"logins and accounts, with the key of the project"| sso["ARTA.SSO<br/><i>FastAPI, this repository</i>"]
     sso --> database[("PostgreSQL<br/><i>accounts</i>")]
     sso --> redis[("Redis<br/><i>logins and counts of attempts</i>")]
-    sso -->|"links to confirm and reset, and each new account"| notifications["ARTA.Notifications"]
+    sso -->|"links to confirm and reset"| notifications["ARTA.Notifications"]
+    sso -->|"each new account"| alerts["ARTA.Alerts"]
     person -->|"ARTA account"| site["Site of the ARTA account<br/><i>this repository, with SITE_URL</i>"]
     site --> database
     site --> redis
     site --> notifications
+    site --> alerts
+    site -->|"who is this person?"| providers["Google and Apple"]
 ```
 
 The API only answers to servers with a key. The site is open to everyone, so it runs apart and has nothing of the API.
@@ -40,7 +43,7 @@ flowchart TD
     auth --> links["EmailLinkService<br/><i>links that work once</i>"]
     users --> userService["UserService"]
     users --> signupService["SignupService<br/><i>tells about each new account</i>"]
-    signupService --> notifications
+    signupService --> alerts["ARTA.Alerts"]
     authService --> sessions["SessionService<br/><i>which logins work</i>"]
     links --> notificationService["NotificationService"]
     authService --> database[("PostgreSQL")]
@@ -51,7 +54,7 @@ flowchart TD
     notificationService --> notifications["ARTA.Notifications"]
 ```
 
-Who the person is (address, place and device) comes from the server of the app, in headers of its own, or from Vercel in the site. It goes only to ARTA.Notifications, and isn't kept here.
+Who the person is (address, place and device) comes from the server of the app, in headers of its own, or from Vercel in the site. It goes only to ARTA.Alerts, and isn't kept here.
 
 The site has the same services, with pages in the place of the entrypoints:
 
@@ -62,6 +65,8 @@ flowchart TD
     protect --> routes["site/routes<br/><i>the login is in a cookie</i>"]
     routes --> services["AuthService, UserService, EmailLinkService"]
     protect --> openid["site/openid<br/><i>login of other apps</i>"]
+    protect --> external["site/external<br/><i>going to Google or Apple, and back</i>"]
+    external --> provider["provider_service<br/><i>their keys and signatures</i>"]
     routes --> pages["site/pages<br/><i>language, words and templates</i>"]
 ```
 
@@ -120,6 +125,39 @@ sequenceDiagram
     Site-->>App: who the person is, signed
 ```
 
+### With Google or Apple
+
+```mermaid
+sequenceDiagram
+    actor Person
+    participant App as Server of the app
+    participant Site as Site of the ARTA account
+    participant Provider as Google or Apple
+    participant SSO as ARTA.SSO
+    Person->>Site: /external/google, with the challenge of the app
+    Site-->>Person: go there, with a cookie of who began it
+    Person->>Provider: logs in
+    Provider-->>Person: go back to the site, with a code
+    Person->>Site: /external/google/callback
+    Site->>Provider: the code, with the keys
+    Provider-->>Site: who it is, signed
+    Site-->>Person: go back to the app, with another code
+    Person->>App: the code
+    App->>SSO: /auth/external/open, with what solves the challenge
+    alt it already opened an account of this app
+        SSO-->>App: token
+    else the email has an account here
+        SSO-->>App: write its password, once
+    else
+        SSO-->>App: a new account can be made
+    end
+```
+
+Only the site has the keys of Google and Apple, and what they answer never leaves it. Apple answers with a form of its own site, so
+that is the only form from outside that is accepted, and only with the cookie.
+
+### Codes
+
 A code used twice means that someone else has it, so what it opened stops working. Another browser can't go on with a login
 that it didn't begin: it goes to the app, which begins again.
 
@@ -145,7 +183,9 @@ erDiagram
 | `login:session:{project}:{account}` | Id of the login that works. When the project allows many, the id is also in the name |
 | `login:flow:{hash}` | An app that waits for a person who is logging in, for 24 hours |
 | `login:code:{hash}`, `login:used:{hash}` | What a code is worth, for 1 minute, and what it opened |
-| `login:ticket:{hash}` | An ARTA account that waits for the password of the account of the app, for 10 minutes |
+| `login:external:{hash}` | An app that waits for Google or Apple, for 10 minutes |
+| `login:someone:{hash}` | Who Google or Apple said that it is, for 1 minute |
+| `login:ticket:{hash}` | An account of ARTA, Google or Apple that waits for the password of the account of the app, for 10 minutes |
 | `login:access:{hash}` | Lets an app ask who the person is, for 10 minutes |
 
 `signing_keys` has the private keys encrypted with a key that comes from `SECRET_KEY`. If it changes, new ones are made.

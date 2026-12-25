@@ -137,6 +137,19 @@ class EmailNotSentException(HTTPException):
         )
 
 
+class NoEmailException(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=[
+                {
+                    "type": "no_email",
+                    "msg": "This account doesn't have an email that works here.",
+                }
+            ],
+        )
+
+
 class AlreadyConnectedException(HTTPException):
     def __init__(self):
         super().__init__(

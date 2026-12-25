@@ -88,6 +88,15 @@
         ]
       },
       {
+        "title": "Google and Apple",
+        "text": [],
+        "list": [
+          "When you choose one of them in an app, they tell us who you are: a number that only means something to us, your name and your email. We never see your password, and we don't ask for anything else.",
+          "We keep that number with your account in that app, to know you the next time. It is deleted with the account, or when you disconnect it there.",
+          "They know that you logged in to an ARTA app, but not to which one."
+        ]
+      },
+      {
         "title": "In your browser",
         "text": [
           "We only use cookies that the site needs: one for your login, one for the language you chose, and one while an app waits for you to log in. The choice of light or dark stays in your browser."

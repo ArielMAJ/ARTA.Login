@@ -25,6 +25,14 @@ class ExternalTicket(BaseModel):
     ticket: str = Field(..., min_length=20, max_length=100)
 
 
+class ExternalNewAccount(ExternalTicket):
+    send_email: bool = Field(
+        True,
+        description="Whether to send the link to confirm the email, when Google or Apple "
+        "doesn't say that it is surely of the person",
+    )
+
+
 class ExternalTicketAndPassword(ExternalTicket):
     password: str = Field(..., max_length=128)
 

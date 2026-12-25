@@ -93,7 +93,7 @@ python -m src.manage_apps list
 ```
 
 - The key is shown only once. The app sends it in the `API-KEY` header, from its server and never from a browser. To change it, `new-key` makes another, and both work meanwhile.
-- The types are `password`, `arta`, `google`, `github` and `apple`. Only `password` and `arta` work for now. The app asks which ones to show in `GET /auth/methods`.
+- The types are `password`, `arta`, `google`, `github` and `apple`. `github` doesn't work yet, and `google` and `apple` need their keys. The app asks which ones to show in `GET /auth/methods`.
 - **From the first app on, every request needs a key**, so give it to the server that already uses this one before anything else.
 
 To choose the key before, `make project-key` makes one with its SHA-256, and `add` takes only that: `--key-sha256 ...`.
@@ -143,15 +143,35 @@ An app that keeps its accounts here doesn't need a library. Its server sends the
 
 | Endpoint | What |
 | --- | --- |
-| `GET /auth/methods` | With `arta`, where to send the person and the `client_id` |
+| `GET /auth/methods` | With `arta`, `google` and `apple`, where to send the person and the `client_id` |
 | `POST /auth/external/open` | With `code`, `code_verifier` and `redirect_uri`. Answers with a token, or says what is `missing` and gives a `ticket` |
 | `POST /auth/external/create` | `missing: "account"`: creates it, with the `ticket` |
 | `POST /auth/external/connect` | `missing: "password"`: the email already has an account in the app. Connects both, with the `ticket` and its password |
 | `GET /auth/external`, `POST /auth/external/disconnect` | What is connected to the account that is logged in |
 
-- `open` with a login in the request connects the ARTA account to it.
+- `open` with a login in the request connects the other account to it.
 - An email alone never opens an account that already exists.
 - An account created this way has no password until the person chooses one, by asking to reset it.
+
+#### Google and Apple
+
+The same three endpoints open an account of the app with Google or Apple. The app sends the person to the `authorize_url` of each one, as with ARTA, and the answer comes back to the same address, with a `code` for `POST /auth/external/open`. The person goes straight there, without a page of this site, and without an ARTA account.
+
+Google and Apple only know this site, so each one is set up **once for every app**. The site has all of the keys. The API only has `GOOGLE_CLIENT_ID` and `APPLE_CLIENT_ID`, which are public, to say to the backoffice that they can be turned on:
+
+| Setting | Where it comes from |
+| --- | --- |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | [Google Cloud](https://console.cloud.google.com/auth/clients), a client of the type "Web application" |
+| `APPLE_CLIENT_ID` | [Apple Developer](https://developer.apple.com/account/resources/identifiers/list/serviceId), a Services ID with "Sign in with Apple". It isn't the id of an app of a phone |
+| `APPLE_TEAM_ID` | The Team ID of the membership |
+| `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | A key with "Sign in with Apple": its id, and what is inside the `.p8` file |
+
+The addresses to register there, with `SITE_URL` in the beginning, are `/external/google/callback` and `/external/apple/callback`. Then each app turns them on in the backoffice, with the address that the answer goes to.
+
+- Apple has no secret that expires: this service signs one for each request.
+- Apple only says the name the first time, and can hide the email. To write to the hidden ones, register the address that sends the emails in "Sign in with Apple for Email Communication".
+- An address that isn't of Google, nor of a company there, begins without being confirmed, as it could be of someone else by now.
+- A person can have more than one of them in the same account.
 
 ## Projects in the settings
 
@@ -207,7 +227,7 @@ On Vercel, each new version updates the database by itself before its first requ
 
 ### New accounts
 
-ARTA.Notifications also gets each new account, and emails who takes care of the platform as the backoffice says. The server of an app sends who the person is, encoded as in an address: `X-Person-IP`, `X-Person-Location` and `X-Person-Device` (the `User-Agent`). Without them, the email says that they aren't known. A new account never fails because of this.
+[ARTA.Alerts](https://github.com/ArielMAJ/ARTA.Alerts) gets each new account (`ALERTS_URL` and `ALERTS_API_KEY`), and emails who takes care of the platform as the backoffice says. The server of an app sends who the person is, encoded as in an address: `X-Person-IP`, `X-Person-Location` and `X-Person-Device` (the `User-Agent`). Without them, the email says that they aren't known. A new account never fails because of this.
 
 ## Testing
 

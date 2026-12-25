@@ -109,6 +109,16 @@ def needs_secret(redirect_uri: str) -> bool:
     return redirect_uri.startswith("https://")
 
 
+def is_proof(asked: dict[str, Any], app: App, redirect_uri: str, verifier: str) -> bool:
+    """If a code is of this app, and who has it is who began the login."""
+    challenge = urlsafe_b64encode(sha256(verifier.encode()).digest()).rstrip(b"=")
+    return (
+        asked["app"] == app.id
+        and asked["redirect_uri"] == redirect_uri
+        and hmac.compare_digest(challenge, asked["challenge"].encode())
+    )
+
+
 class OpenIdService:
     @staticmethod
     async def app_of(client_id: str) -> App | None:
@@ -193,12 +203,7 @@ class OpenIdService:
                 await ask(lambda redis: redis.delete(opened))
             raise Refused("invalid_grant")
         asked = json.loads(text)
-        challenge = urlsafe_b64encode(sha256(verifier.encode()).digest()).rstrip(b"=")
-        if (
-            asked["app"] != app.id
-            or asked["redirect_uri"] != redirect_uri
-            or not hmac.compare_digest(challenge, asked["challenge"].encode())
-        ):
+        if not is_proof(asked, app, redirect_uri, verifier):
             raise Refused("invalid_grant")
         if needs_secret(redirect_uri) and not has_secret:
             raise Refused("invalid_client", 401)

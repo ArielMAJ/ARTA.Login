@@ -1,6 +1,6 @@
 """
-Tells ARTA.Notifications about each new account, for who takes care of the platform to get
-an email. Nobody waits for that email, and nothing here stops a person from entering.
+Tells ARTA.Alerts about each new account, for who takes care of the platform to get an
+email. Nobody waits for that email, and nothing here stops a person from entering.
 """
 
 import httpx
@@ -31,7 +31,7 @@ class SignupService:
         Of a new account, and of one that was connected to another. If the email with it
         already went out, the second one changes nothing.
         """
-        settings = Config.NOTIFICATIONS
+        settings = Config.ALERTS
         if not (settings.URL and settings.API_KEY):
             return
         body = await SignupService._describe(project, user, visitor)

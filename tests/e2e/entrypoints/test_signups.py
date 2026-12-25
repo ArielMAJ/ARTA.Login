@@ -1,4 +1,4 @@
-"""What ARTA.Notifications is told about each new account."""
+"""What ARTA.Alerts is told about each new account."""
 
 import httpx
 import pytest
@@ -37,15 +37,15 @@ def told(monkeypatch):
     accounts: list[dict] = []
 
     async def send(url, body, headers):
-        assert (url, headers) == ("http://notifications/signups", {"API-KEY": "key"})
+        assert (url, headers) == ("http://alerts/signups", {"API-KEY": "key"})
         accounts.append(body)
         return httpx.Response(200)
 
     monkeypatch.setattr(signup_service, "_send", send)
     monkeypatch.setattr(NotificationService, "settings_of", lambda _: None)
-    monkeypatch.setattr(Config.NOTIFICATIONS, "URL", "http://notifications")
-    monkeypatch.setattr(Config.NOTIFICATIONS, "API_KEY", "key")
-    monkeypatch.setattr(Config.NOTIFICATIONS, "BYPASS_SECRET", "")
+    monkeypatch.setattr(Config.ALERTS, "URL", "http://alerts")
+    monkeypatch.setattr(Config.ALERTS, "API_KEY", "key")
+    monkeypatch.setattr(Config.ALERTS, "BYPASS_SECRET", "")
     return accounts
 
 
