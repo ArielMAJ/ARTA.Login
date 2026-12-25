@@ -271,7 +271,8 @@ async def test_an_email_alone_opens_nothing(servers, browser, gmail):
         "POST", "/auth/external/disconnect", token, json={"provider": "google"}
     )
     assert gone.status_code == 204
-    assert (await one.open(browser, **me)).json()["missing"] == "password"
+    again = await one.open(browser, **me)
+    assert again.json()["missing"] == "password"
 
 
 async def test_the_same_number_in_google_and_in_apple_is_not_the_same_person(
