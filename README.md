@@ -93,7 +93,7 @@ python -m src.manage_apps list
 ```
 
 - The key is shown only once. The app sends it in the `API-KEY` header, from its server and never from a browser. To change it, `new-key` makes another, and both work meanwhile.
-- The types are `password`, `arta`, `google`, `github` and `apple`. Only `password` works for now. The app asks which ones to show in `GET /auth/methods`.
+- The types are `password`, `arta`, `google`, `github` and `apple`. Only `password` and `arta` work for now. The app asks which ones to show in `GET /auth/methods`.
 - **From the first app on, every request needs a key**, so give it to the server that already uses this one before anything else. `--take-accounts` makes the accounts from before belong to the first app, with the same ids. People have to log in again.
 
 Where commands can't reach the database, `FIRST_APP` registers the first app when the service starts, with the accounts from before. It only has the SHA-256 of the key, so it isn't a secret. `make project-key` makes both. Give the key to the server of the app first:
@@ -117,6 +117,25 @@ SITE_URL=http://localhost:3000 make run
 - Register the first app with `--take-accounts` before opening the site. Until then, the accounts of the projects in the settings are of no app, so they would open it too.
 - `SITE_URL` is also where the links of its emails go, so ARTA.Notifications has to accept that address.
 - The login is in a cookie that scripts can't read, and only forms of the site itself are accepted.
+
+### Continue with ARTA
+
+Other apps log people in with the ARTA account by OpenID Connect: authorization code, always with PKCE (`S256`). Any library works, with the address of the site. It finds the rest in `/.well-known/openid-configuration`.
+
+```bash
+python -m src.manage_apps methods my-app password arta
+python -m src.manage_apps redirects my-app https://my-app.example.com/login/arta com.example.myapp:/login
+python -m src.manage_apps login-url my-app https://my-app.example.com/login/arta
+```
+
+- `client_id` is the id of the app, and `client_secret` is its key. An app of a phone has no secret: its address begins with a domain of who made it, as in `com.example.myapp:/login`.
+- The answer only goes to the addresses of `redirects`, which have to be exactly the same.
+- `sub` says who the person is, and never changes. Never use the email for that, as it can pass to someone else.
+- Scopes: `openid`, `profile` (name and language) and `email`. The email is always confirmed before the person goes to the app.
+- The person agrees once for each app. `prompt` and `max_age` work as in the standard.
+- `login-url` is the page of the app that sends the person here. The list of apps of the site opens it, and so does the link of an email in another device.
+- Logging out of the ARTA account doesn't log out of the apps, which have their own sessions.
+- The keys that sign the answers are made by the service and change every 90 days. There is nothing to configure.
 
 ## Projects in the settings
 

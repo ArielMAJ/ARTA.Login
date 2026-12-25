@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, Union
+from uuid import UUID
 
-from sqlalchemy import ForeignKey, Index, String, text, true
+from sqlalchemy import ForeignKey, Index, String, Uuid, text, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from typing_extensions import Self
 
@@ -22,6 +23,15 @@ class User(ModelBase):
         ForeignKey("apps.id"), nullable=True, index=True
     )
     """The only one where this account exists. Without it, it is an ARTA account"""
+
+    public_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        server_default=text("gen_random_uuid()"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    """What other apps know it by, which never changes and says nothing"""
 
     name: Mapped[str] = mapped_column(
         String(255), nullable=False, unique=False, index=True

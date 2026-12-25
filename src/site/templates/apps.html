@@ -22,7 +22,7 @@
   {% for app in apps %}
   {# AppService only registers addresses with https #}
   {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
-  <li><a href="{{ app.app_url }}">
+  <li><a href="{{ app.login_url or app.app_url }}">
     <span class="initial" aria-hidden="true">{{ app.name[0] | upper }}</span>
     <span class="app">{{ app.name }}</span>
     <span class="open">{{ t.open }}</span>

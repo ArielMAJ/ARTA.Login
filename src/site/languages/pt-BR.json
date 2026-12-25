@@ -45,6 +45,13 @@
   "automatic": "Mesmo modo do aparelho",
   "another_link": "Pedir outro link",
   "problem_title": "Algo deu errado",
+  "going_to": "para continuar em {app}",
+  "continue_to": "Continuar para {app}",
+  "consent_text": "{app} vai receber seu nome e seu e-mail. Ele nunca vê sua senha.",
+  "cancel": "Cancelar",
+  "other_account": "Usar outra conta",
+  "confirm_first": "Abra o link que enviamos para {email}. Depois você continua para {app}.",
+  "confirmed_already": "Já confirmei",
   "errors": {
     "credentials": "O e-mail ou a senha está errado.",
     "taken": "Já existe uma conta com este e-mail. Entre, ou escolha uma nova senha.",
@@ -54,6 +61,8 @@
     "link": "Este link já foi usado ou é antigo demais. Peça outro.",
     "too_many": "Tentativas demais. Espere um pouco e tente de novo.",
     "unavailable": "Algo não está funcionando do nosso lado. Tente de novo em breve.",
-    "origin": "Este formulário expirou. Tente de novo."
+    "origin": "Este formulário expirou. Tente de novo.",
+    "app": "Este app não está configurado direito para usar a conta ARTA. Avise quem cuida dele.",
+    "flow": "Este login demorou demais ou já foi usado. Volte ao app e tente de novo."
   }
 }

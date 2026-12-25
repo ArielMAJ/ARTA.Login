@@ -37,12 +37,17 @@ or a quick answer would say that the account doesn't exist.
 class EmailLinkService:
     @classmethod
     async def send_confirmation(
-        cls, project: Project, user: User, language: str | None = None
+        cls,
+        project: Project,
+        user: User,
+        language: str | None = None,
+        flow_id: str = "",
     ) -> None:
+        """With a flow, the page of the link goes back to the app that asked it."""
         cls._require_emails(project)
         if user.is_email_confirmed:
             return
-        await cls._send_link(project, user, "confirm", language)
+        await cls._send_link(project, user, "confirm", language, flow_id)
 
     @classmethod
     async def confirm(cls, project: Project, token: str) -> None:
@@ -53,7 +58,11 @@ class EmailLinkService:
 
     @classmethod
     async def request_reset(
-        cls, project: Project, email: str, language: str | None = None
+        cls,
+        project: Project,
+        email: str,
+        language: str | None = None,
+        flow_id: str = "",
     ) -> None:
         """Ends the same way whether or not there is an account."""
         cls._require_emails(project)
@@ -61,7 +70,7 @@ class EmailLinkService:
         user = await User.get_by_email(email, project.app_id)
         if user and user.can_enter:
             try:
-                await cls._send_link(project, user, "reset", language)
+                await cls._send_link(project, user, "reset", language, flow_id)
             except EmailNotSentException:
                 pass  # Already in the log. Saying it would show that the account exists
         await asyncio.sleep(max(0, ANSWER_AFTER_SECONDS - (time.monotonic() - started)))
@@ -116,7 +125,12 @@ class EmailLinkService:
 
     @classmethod
     async def _send_link(
-        cls, project: Project, user: User, purpose: Purpose, language: str | None
+        cls,
+        project: Project,
+        user: User,
+        purpose: Purpose,
+        language: str | None,
+        flow_id: str,
     ) -> None:
         """In the language that is on now, or in the last one that the person used."""
         template, page, minutes = {
@@ -148,7 +162,7 @@ class EmailLinkService:
             template,
             email,
             name,
-            f"{page}#token={token}",
+            f"{page}#token={token}" + (f"&flow={flow_id}" if flow_id else ""),
             minutes,
             language,
         )

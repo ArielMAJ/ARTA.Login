@@ -155,6 +155,10 @@ form.notice span { flex: 1 1 240px; overflow-wrap: anywhere; }
   font-weight: 600;
   cursor: pointer;
 }
+.card .going { margin: -8px 0 16px; color: var(--muted); }
+.choices { display: grid; gap: 10px; }
+form.other { margin-bottom: 0; }
+.link { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .account { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--soft-line); }
 .account div { min-width: 0; }
 .account strong, .account span { display: block; overflow-wrap: anywhere; }
