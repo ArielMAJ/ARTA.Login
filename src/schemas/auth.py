@@ -1,3 +1,5 @@
+from typing import Literal
+
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
@@ -48,3 +50,5 @@ class ArtaLogin(BaseModel):
 class LoginMethodsOut(BaseModel):
     methods: list[LoginMethod]
     arta: ArtaLogin | None = None
+    registration: Literal["list", "nobody", "full"] | None = None
+    """What stops new accounts. Missing when everyone can have one"""

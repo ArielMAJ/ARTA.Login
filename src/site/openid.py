@@ -156,6 +156,12 @@ async def advance(
         return RedirectResponse(flow.login_url or flow.app_url, 303)
     login = await login_of(request)
     step, error = await _step_of(flow, login, agreed)
+    if step in ("", "consent"):
+        why = await OpenIdService.why_not(login.user, flow)
+        if why and "none" in flow.prompt:
+            return await _refuse(flow_id, flow, "access_denied")
+        if why:
+            return render(request, "message", 403, why)
     if step:
         if "none" in flow.prompt:
             return await _refuse(flow_id, flow, error)

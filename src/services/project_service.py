@@ -12,6 +12,7 @@ from src.database.models.app_changes import AppChange
 from src.database.models.apps import App, AppKey
 from src.database.models.users import User
 from src.schemas.projects import (
+    Access,
     ChangeOut,
     KeyOut,
     NewKeyOut,
@@ -19,7 +20,14 @@ from src.schemas.projects import (
     ProjectIn,
     ProjectOut,
 )
+from src.services.access_service import (
+    MOST_EMAILS,
+    MOST_PEOPLE,
+    AccessService,
+    clean_emails,
+)
 from src.services.app_service import READY, AppService, WrongApp
+from src.services.session_service import SessionService
 
 MOST_KEYS = 5
 NEWEST = 20
@@ -31,6 +39,8 @@ class ProjectService:
         keys: dict[int, list[AppKey]] = {}
         for key in sorted(await AppKey.get_all(), key=lambda key: key.id):
             keys.setdefault(key.app_id, []).append(key)
+        apps = sorted(await App.get_all(), key=lambda app: app.slug)
+        accounts = await AccessService.accounts_of([app.as_project() for app in apps])
         return [
             ProjectOut(
                 id=app.slug,
@@ -41,9 +51,18 @@ class ProjectService:
                 ready=[method.value for method in LoginMethod if method in READY],
                 redirects=app.redirect_uris,
                 login_url=app.login_url or "",
+                access=Access(
+                    who_registers=app.who_registers,
+                    who_enters=app.who_enters,
+                    emails=app.allowed_emails,
+                    max_accounts=app.max_accounts,
+                    max_online=app.max_online,
+                ),
+                accounts=accounts[app.id],
+                online=await SessionService.online(app.as_project()),
                 keys=[_key(key) for key in keys.get(app.id, [])],
             )
-            for app in sorted(await App.get_all(), key=lambda app: app.slug)
+            for app in apps
         ]
 
     @staticmethod
@@ -66,6 +85,7 @@ class ProjectService:
         redirects = [uri.strip() for uri in new.redirects if uri.strip()]
         if LoginMethod.ARTA in new.methods and not redirects:
             raise WrongApp("redirects", "The ARTA login has nowhere to go back to")
+        access = _checked(new.access) if new.access else {}
         methods = list(app.login_methods)
         details = (app.name, app.app_url, app.redirect_uris, app.login_url)
         await AppService.set_details(
@@ -76,6 +96,9 @@ class ProjectService:
             await _remember(app, new.by, "methods", ", ".join(app.login_methods))
         if details != (app.name, app.app_url, app.redirect_uris, app.login_url):
             await _remember(app, new.by, "details", app.app_url)
+        if any(getattr(app, name) != value for name, value in access.items()):
+            await app.update(**access)
+            await _remember(app, new.by, "access")
 
     @staticmethod
     async def turn(app: App, is_active: bool, by: str) -> None:
@@ -119,6 +142,27 @@ class ProjectService:
             )
             for change in newest
         ]
+
+
+def _checked(new: Access) -> dict:
+    try:
+        emails = clean_emails(new.emails)
+    except ValueError:
+        raise WrongApp("emails", "One of these isn't an email") from None
+    uses_list = "list" in (new.who_registers, new.who_enters)
+    # Without anyone in it, nobody would get in, which has a choice of its own
+    if len(emails) > MOST_EMAILS or (uses_list and not emails):
+        raise WrongApp("emails", f"Write from 1 to {MOST_EMAILS} emails")
+    limits = ((new.max_accounts, 0), (new.max_online, 1))
+    if any(m is not None and not least <= m <= MOST_PEOPLE for m, least in limits):
+        raise WrongApp("limits", "This limit is not a possible number of people")
+    return {
+        "who_registers": new.who_registers.value,
+        "who_enters": new.who_enters.value,
+        "allowed_emails": emails,
+        "max_accounts": new.max_accounts,
+        "max_online": new.max_online,
+    }
 
 
 def _key(key: AppKey) -> KeyOut:

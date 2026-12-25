@@ -27,6 +27,7 @@ from src.exceptions.http_exceptions import (
     OnlyLoginException,
     UserAlreadyRegistereException,
 )
+from src.services.access_service import AccessService
 from src.services.openid_service import OpenIdService, Refused, ask, place
 from src.utils.auth_util import NO_PASSWORD, verify_password_of
 from src.utils.enums import UserTypeEnum
@@ -80,6 +81,9 @@ class ExternalService:
                 raise CredentialsException()
             return Opened(user)
         user = await User.get_by_email(person.email, app.id)
+        if not user:
+            # Before the ticket, to say it at once
+            await AccessService.require_register(self.project, person.email)
         return await self._wait(person, user)
 
     async def _connect_to(
@@ -127,6 +131,7 @@ class ExternalService:
         kept = await self._read(ticket, take=True)
         if kept["user"] is not None:
             raise InvalidLinkException()
+        await AccessService.require_register(self.project, kept["email"])
         kind = await UserType.get_by_title(UserTypeEnum.USER)
         try:
             user = await User.new(

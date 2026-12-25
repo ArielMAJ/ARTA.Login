@@ -161,3 +161,13 @@ class OnlyLoginException(HTTPException):
                 }
             ],
         )
+
+
+class NotLetInException(HTTPException):
+    """The app doesn't take new accounts, or this person, for now. The type says why."""
+
+    def __init__(self, why: str):
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=[{"type": str(why), "msg": "This app doesn't let this account in."}],
+        )

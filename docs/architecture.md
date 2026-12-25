@@ -139,6 +139,7 @@ erDiagram
 | Name in Redis | What it is |
 | --- | --- |
 | `login:session:{project}:{account}` | Id of the login that works. When the project allows many, the id is also in the name |
+| `login:online:{project}` | Which accounts have a login that works, and until when, to count them |
 | `login:flow:{hash}` | An app that waits for a person who is logging in, for 24 hours |
 | `login:code:{hash}`, `login:used:{hash}` | What a code is worth, for 1 minute, and what it opened |
 | `login:ticket:{hash}` | An ARTA account that waits for the password of the account of the app, for 10 minutes |
