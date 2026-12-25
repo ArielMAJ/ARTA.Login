@@ -126,10 +126,9 @@ async def create(
 ) -> Response:
     slug = slug.strip()
     try:
-        # The first one takes the accounts from before, and from then on every server needs
-        # a key. That is too much for a button: FIRST_APP does it
+        # From the first one on, every server needs a key. That is too much for a button
         if not await App.get_all():
-            raise WrongApp("first", "Register the first app with FIRST_APP")
+            raise WrongApp("first", "Register the first app with the command")
         app, key = await AppService.register(
             slug, name, url, [LoginMethod.PASSWORD.value]
         )

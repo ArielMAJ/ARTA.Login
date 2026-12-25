@@ -1,7 +1,6 @@
 """Apps with accounts of their own, that can't reach the ones of the others."""
 
 import asyncio
-import json
 from uuid import uuid4
 
 import pytest
@@ -67,6 +66,7 @@ async def apps(client, database):
         yield made["one"], made["two"]
     finally:
         async with db(commit_on_exit=True):
+            await db.session.execute(delete(User).where(User.app_id.is_not(None)))
             await db.session.execute(delete(User).where(User.app_id.is_not(None)))
             await db.session.execute(delete(App))
 
@@ -198,31 +198,45 @@ async def test_two_sign_ups_at_the_same_time_make_one_account(apps, email):
         assert len(found.all()) == len(created) == 1
 
 
+ADD = ["add", "first", "First", "https://first.test/"]
+
+
 async def test_the_command_registers_changes_and_adds_keys(client, email):
-    before = Caller(client)
-    account = (await before.register(email)).json()["id"]
     try:
-        add = ["add", "first", "First", "https://first.test/", "password"]
-        lines = await run(read_arguments([*add, "--take-accounts"]))
+        lines = await run(read_arguments([*ADD, "password"]))
         app = Caller(client, lines[0].split(": ")[1])
-        # The account from before is the same, with the same number
-        me = await app.ask("GET", "/user/me", await app.token(email))
-        assert me.json()["id"] == account
+        assert (await app.register(email)).status_code == 200
         lines = await run(read_arguments(["new-key", "first"]))
         for key in (app, Caller(client, lines[0].split(": ")[1])):
             assert (await key.log_in(email)).status_code == 200
+        # From the first app on, nobody asks anything without a key
+        assert (await Caller(client).log_in(email)).status_code == 403
         await run(read_arguments(["methods", "first", "apple", "password"]))
         assert await run(read_arguments(["list"])) == [
             "first  https://first.test  password, apple"
         ]
-        # The second can't take them from the first
-        with pytest.raises(ValueError, match="Only the first"):
-            add = ["add", "other", "Other", "https://b.test", "password"]
-            await run(read_arguments([*add, "--take-accounts"]))
-        assert len(await run(read_arguments(["list"]))) == 1
     finally:
         async with db(commit_on_exit=True):
-            await db.session.execute(update(User).values(app_id=None))
+            await db.session.execute(delete(User).where(User.app_id.is_not(None)))
+            await db.session.execute(delete(App))
+
+
+async def test_the_command_takes_a_key_that_already_exists(client, email):
+    key = "login_" + uuid4().hex
+    try:
+        # The key itself instead of its hash, by mistake, registers nothing
+        with pytest.raises(ValueError):
+            await run(read_arguments([*ADD, "password", "--key-sha256", key]))
+        async with db():
+            assert not await App.get_all()
+        lines = await run(
+            read_arguments([*ADD, "password", "--key-sha256", hash_key(key)])
+        )
+        assert key not in str(lines)
+        assert (await Caller(client, key).register(email)).status_code == 200
+    finally:
+        async with db(commit_on_exit=True):
+            await db.session.execute(delete(User).where(User.app_id.is_not(None)))
             await db.session.execute(delete(App))
 
 
@@ -246,41 +260,3 @@ async def test_wrong_apps_are_not_registered(client, changes):
         with pytest.raises(ValueError):
             await AppService.register(**{**right, "methods": ["password"], **changes})
         assert not await App.get_all()
-
-
-async def test_the_first_app_comes_from_the_settings(client, email):
-    before = Caller(client)
-    account = (await before.register(email)).json()["id"]
-    old_token = await before.token(email)
-    key = "login_" + uuid4().hex
-    app = {
-        "slug": "first",
-        "name": "First",
-        "app_url": "https://first.test",
-        "login_methods": ["password"],
-        "key_sha256": hash_key(key),
-    }
-    try:
-        # What is wrong changes nothing, and people can still log in
-        for wrong in ("{", "{}", json.dumps({**app, "key_sha256": key})):
-            await AppService.register_first(wrong)
-        await AppService.register_first(json.dumps({**app, "app_url": "http://a.test"}))
-        assert (await before.log_in(email)).status_code == 200
-        async with db():
-            assert not await App.get_all()
-
-        # Many instances can start together, and later ones do nothing
-        settings = json.dumps(app)
-        await asyncio.gather(*(AppService.register_first(settings) for _ in range(4)))
-        await AppService.register_first(json.dumps({**app, "slug": "second"}))
-        async with db():
-            assert [found.slug for found in await App.get_all()] == ["first"]
-        caller = Caller(client, key)
-        me = await caller.ask("GET", "/user/me", await caller.token(email))
-        assert me.json()["id"] == account
-        assert (await before.log_in(email)).status_code == 403
-        assert (await caller.ask("GET", "/user/me", old_token)).status_code == 401
-    finally:
-        async with db(commit_on_exit=True):
-            await db.session.execute(update(User).values(app_id=None))
-            await db.session.execute(delete(App))

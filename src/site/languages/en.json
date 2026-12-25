@@ -208,7 +208,7 @@
     "app_redirects": "Write up to 10 addresses, one in each line, like https://app.example.com/login/arta or com.example.app:/login",
     "app_login_url": "The page that begins the login has to be in the site of the app.",
     "app_methods": "Choose at least one type of login that is ready.",
-    "app_first": "The first app is registered in the settings of the server, with FIRST_APP. From it on, every app needs a key.",
+    "app_first": "The first app is registered with the command of the README. From it on, every app needs a key.",
     "app_last_key": "An app can't be without a key. Create another one first.",
     "app_keys": "An app has at most 5 keys. Remove one that isn't used."
   }
