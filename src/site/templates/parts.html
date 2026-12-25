@@ -1,0 +1,27 @@
+{% macro problem(text) %}
+{% if text %}<p class="notice bad" role="alert">{{ text }}</p>{% endif %}
+{% endmacro %}
+
+{% macro email(t, value="", autofocus=false) %}
+<div class="field">
+  <label for="email">{{ t.email }}</label>
+  <input id="email" name="email" type="email" value="{{ value or '' }}" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="255" required{% if autofocus %} autofocus{% endif %}>
+</div>
+{% endmacro %}
+
+{% macro password(t, label, is_new=false) %}
+<div class="field">
+  <label for="password">{{ label }}</label>
+  <div class="secret">
+    <input id="password" name="password" type="password" autocomplete="{{ 'new-password' if is_new else 'current-password' }}" maxlength="128" required{% if is_new %} minlength="8" aria-describedby="rule"{% endif %}>
+    <button type="button" class="reveal" data-show="{{ t.show }}" data-hide="{{ t.hide }}" aria-controls="password" hidden>{{ t.show }}</button>
+  </div>
+  {% if is_new %}<p class="hint" id="rule">{{ t.password_rule }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro link_token(t, value="") %}
+<input type="hidden" name="token" id="token" value="{{ value or '' }}">
+<noscript><p class="notice bad">{{ t.needs_script }}</p></noscript>
+<p class="notice bad" id="no-token" role="alert" hidden>{{ t.errors.link }}</p>
+{% endmacro %}

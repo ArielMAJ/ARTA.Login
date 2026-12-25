@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% import "parts.html" as parts %}
+{% block title %}{{ t.reset_title }}{% endblock %}
+{% block card %}
+<h1>{{ t.reset_title }}</h1>
+{{ parts.problem(error) }}
+<form method="post" action="/reset-password">
+  {{ parts.link_token(t, token) }}
+  {{ parts.password(t, t.new_password, true) }}
+  <button class="main">{{ t.reset }}</button>
+</form>
+<p class="other"><a href="/forgot-password">{{ t.another_link }}</a></p>
+{% endblock %}

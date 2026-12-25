@@ -99,6 +99,8 @@ class Config:
     DATABASE: DatabaseConfig = DatabaseConfig()
     NOTIFICATIONS: NotificationsConfig = NotificationsConfig()
     AUTH: AuthConfig = AuthConfig()
+    SITE_URL: str = os.getenv("SITE_URL", "").rstrip("/")
+    """Address of the pages of the ARTA account. With it, only they run, without the API"""
     PROJECTS: tuple[Project, ...] = read_projects(os.getenv("PROJECTS", ""))
 
 

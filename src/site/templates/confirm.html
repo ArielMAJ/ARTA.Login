@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% import "parts.html" as parts %}
+{% block title %}{{ t.confirm_title }}{% endblock %}
+{% block card %}
+{% if done %}
+<h1>{{ t.confirmed_title }}</h1>
+<p role="status">{{ t.confirmed_text }}</p>
+<a class="main" href="/">{{ t.continue }}</a>
+{% elif failed %}
+<h1>{{ t.confirm_title }}</h1>
+{{ parts.problem(error) }}
+<a class="main" href="/">{{ t.continue }}</a>
+{% else %}
+<h1>{{ t.confirm_title }}</h1>
+<p>{{ t.confirm_text }}</p>
+<form method="post" action="/confirm-email">
+  {{ parts.link_token(t) }}
+  <button class="main">{{ t.confirm }}</button>
+</form>
+{% endif %}
+{% endblock %}

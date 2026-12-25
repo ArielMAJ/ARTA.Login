@@ -13,6 +13,8 @@ from alembic import command
 from alembic.config import Config as AlembicConfig
 
 from src.app import get_app
+from src.configs.envs import Config
+from src.site.app import get_site
 
 
 def update_database() -> None:
@@ -28,4 +30,4 @@ if (
 ):
     update_database()
 
-app = get_app()
+app = get_site() if Config.SITE_URL else get_app()

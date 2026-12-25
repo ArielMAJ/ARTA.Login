@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% import "parts.html" as parts %}
+{% block title %}{{ t.forgot_title }}{% endblock %}
+{% block card %}
+{% if sent %}
+<h1>{{ t.sent_title }}</h1>
+<p role="status">{{ t.sent_text }}</p>
+{% else %}
+<h1>{{ t.forgot_title }}</h1>
+<p>{{ t.forgot_text }}</p>
+{{ parts.problem(error) }}
+<form method="post" action="/forgot-password">
+  {{ parts.email(t, email) }}
+  <button class="main">{{ t.send_link }}</button>
+</form>
+{% endif %}
+<p class="other"><a href="/login">{{ t.back }}</a></p>
+{% endblock %}
