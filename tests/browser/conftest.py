@@ -23,7 +23,10 @@ class Mailbox(BaseHTTPRequestHandler):
 
     def do_POST(self):
         size = int(self.headers["Content-Length"])
-        self.emails.append(json.loads(self.rfile.read(size)))
+        body = json.loads(self.rfile.read(size))
+        # New accounts are told in another address, and aren't an email for the person
+        if self.path != "/signups":
+            self.emails.append(body)
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
