@@ -9,7 +9,7 @@ def test_app_is_fastapi_app():
     from src.vercel import app
 
     assert isinstance(app, FastAPI)
-    assert app.title == "ARTA.Login"
+    assert app.title == "ARTA.SSO"
 
 
 @pytest.mark.parametrize(

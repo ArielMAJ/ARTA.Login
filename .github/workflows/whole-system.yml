@@ -16,4 +16,4 @@ jobs:
     name: Whole system
     uses: ArielMAJ/EdgeSimPy.WEB.Sys/.github/workflows/whole-system.yml@dev
     with:
-      service: login
+      service: sso
