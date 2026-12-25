@@ -111,8 +111,6 @@ class Config:
     """Emails of the ARTA accounts that manage the apps in the site"""
     SITE_CONTACT: str = os.getenv("SITE_CONTACT", "").strip()
     """Email that answers for the data of people, in the page about privacy"""
-    FIRST_APP: str = os.getenv("FIRST_APP", "")
-    """Registered when the service starts, if there is no app. See the README"""
     PROJECTS: tuple[Project, ...] = read_projects(os.getenv("PROJECTS", ""))
 
 

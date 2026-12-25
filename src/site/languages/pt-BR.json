@@ -208,7 +208,7 @@
     "app_redirects": "Escreva até 10 endereços, um em cada linha, como https://app.example.com/login/arta ou com.example.app:/login",
     "app_login_url": "A página que começa o login precisa estar no site do app.",
     "app_methods": "Escolha pelo menos um tipo de login que esteja pronto.",
-    "app_first": "O primeiro app é registrado nas configurações do servidor, com FIRST_APP. A partir dele, todo app precisa de uma chave.",
+    "app_first": "O primeiro app é registrado com o comando do README. A partir dele, todo app precisa de uma chave.",
     "app_last_key": "Um app não pode ficar sem chave. Crie outra primeiro.",
     "app_keys": "Um app tem no máximo 5 chaves. Remova uma que não é usada."
   }

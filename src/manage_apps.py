@@ -28,9 +28,8 @@ def read_arguments(arguments: list[str] | None = None) -> argparse.Namespace:
     add.add_argument("url")
     add.add_argument("methods", nargs="+", choices=METHODS)
     add.add_argument(
-        "--take-accounts",
-        action="store_true",
-        help="The accounts that are of no app become of this one. Only for the first",
+        "--key-sha256",
+        help="Of a key that already exists, which `make project-key` makes",
     )
     methods = commands.add_parser("methods", help="Changes the types of login")
     methods.add_argument("id")
@@ -78,8 +77,10 @@ async def run(arguments: argparse.Namespace) -> list[str]:
                 arguments.name,
                 arguments.url,
                 arguments.methods,
-                arguments.take_accounts,
+                arguments.key_sha256,
             )
+            if not key:
+                return [f"{arguments.id}: registered with the key that you have"]
         return [f"Key, only for the server of the app: {key}", "It isn't shown again."]
 
 
