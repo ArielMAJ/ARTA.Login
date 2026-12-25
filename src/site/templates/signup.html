@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% import "parts.html" as parts %}
+{% block title %}{{ t.signup }}{% endblock %}
+{% block card %}
+<h1>{{ t.signup }}</h1>
+{{ parts.problem(error) }}
+<form method="post" action="/signup">
+  <div class="field">
+    <label for="name">{{ t.name }}</label>
+    <input id="name" name="name" value="{{ name or '' }}" autocomplete="name" maxlength="255" required>
+  </div>
+  {{ parts.email(t, email) }}
+  {{ parts.password(t, t.password, true) }}
+  <button class="main">{{ t.signup }}</button>
+</form>
+<p class="other">{{ t.has_account }} <a href="/login">{{ t.login }}</a></p>
+{% endblock %}

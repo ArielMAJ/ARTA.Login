@@ -10,6 +10,8 @@ from src.database.models.apps import App, AppKey
 from src.database.models.users import User
 
 METHODS = tuple(LoginMethod)
+RESERVED = {"default", "arta"}
+"""Of the logins that are of no app"""
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 
 
@@ -41,7 +43,7 @@ class AppService:
         take_accounts: bool = False,
     ) -> tuple[App, str]:
         """Returns its key too, which can't be seen again."""
-        if not re.fullmatch(r"[a-z0-9-]{1,40}", slug) or slug == "default":
+        if not re.fullmatch(r"[a-z0-9-]{1,40}", slug) or slug in RESERVED:
             raise ValueError("The id has only lowercase letters, digits and hyphens")
         if not 1 <= len(name.strip()) <= 60:
             raise ValueError("The name has 1 to 60 characters")
