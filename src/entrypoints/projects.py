@@ -1,12 +1,12 @@
 """The apps, for the backoffice, with a key that no app has."""
 
-from hashlib import sha256
 from secrets import compare_digest
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 
 from src.configs.envs import Config
+from src.configs.projects import hash_key
 from src.database.models.apps import App
 from src.exceptions.http_exceptions import NotFoundException, UnknownProjectException
 from src.schemas.projects import (
@@ -24,9 +24,9 @@ from src.utils.rate_limits import WRONG_KEYS, address_of
 
 
 async def admin_dependency(
-    request: Request, api_key: str = Header("", alias="API-KEY")
+    request: Request, given: str = Header("", alias="API-KEY")
 ) -> None:
-    hashed = sha256(api_key.encode()).hexdigest()
+    hashed = hash_key(given)
     # Always all of them, so the time it takes says nothing
     if not any([compare_digest(hashed, one) for one in Config.ADMIN_KEYS_SHA256]):
         await WRONG_KEYS.consume(address_of(request))
