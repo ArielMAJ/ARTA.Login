@@ -132,6 +132,8 @@ erDiagram
     users ||--o{ consents : gave
     apps ||--o{ consents : received
     signing_keys
+    users ||--o{ identities : "opened with"
+    apps ||--o{ identities : "in this app"
     apps ||--o{ app_changes : "what the panel changed"
     users |o--o{ app_changes : did
 ```
@@ -142,6 +144,7 @@ erDiagram
 | `login:flow:{hash}` | An app that waits for a person who is logging in, for 24 hours |
 | `login:code:{hash}`, `login:used:{hash}` | What a code is worth, for 1 minute, and what it opened |
 | `login:unlocked:{project}:{login}` | Who wrote the password again to use the panel, for 15 minutes |
+| `login:ticket:{hash}` | An ARTA account that waits for the password of the account of the app, for 10 minutes |
 | `login:access:{hash}` | Lets an app ask who the person is, for 10 minutes |
 
 `signing_keys` has the private keys encrypted with a key that comes from `SECRET_KEY`. If it changes, new ones are made.

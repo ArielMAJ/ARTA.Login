@@ -6,6 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from typing_extensions import Self
 
 from src.database.models.model_base import ModelBase
+from src.utils.auth_util import NO_PASSWORD
 from src.utils.enums import UserTypeEnum
 
 if TYPE_CHECKING:
@@ -67,6 +68,10 @@ class User(ModelBase):
     ) -> Union[Self, None]:
         """Always of one app, as the same email can have an account in each."""
         return await cls.get(cls.email == email, cls.app_id == app_id)
+
+    @property
+    def has_password(self) -> bool:
+        return self.password != NO_PASSWORD
 
     @property
     def can_enter(self) -> bool:

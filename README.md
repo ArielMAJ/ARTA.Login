@@ -145,6 +145,22 @@ python -m src.manage_apps login-url my-app https://my-app.example.com/login/arta
 - Logging out of the ARTA account doesn't log out of the apps, which have their own sessions.
 - The keys that sign the answers are made by the service and change every 90 days. There is nothing to configure.
 
+#### An account of the app, opened with the ARTA account
+
+An app that keeps its accounts here doesn't need a library. Its server sends the code to this service, with the key of the app, and gets a login like the one of a password. `ARTA_SITE_URL` has to be set here.
+
+| Endpoint | What |
+| --- | --- |
+| `GET /auth/methods` | With `arta`, where to send the person and the `client_id` |
+| `POST /auth/external/open` | With `code`, `code_verifier` and `redirect_uri`. Answers with a token, or says what is `missing` and gives a `ticket` |
+| `POST /auth/external/create` | `missing: "account"`: creates it, with the `ticket` |
+| `POST /auth/external/connect` | `missing: "password"`: the email already has an account in the app. Connects both, with the `ticket` and its password |
+| `GET /auth/external`, `POST /auth/external/disconnect` | What is connected to the account that is logged in |
+
+- `open` with a login in the request connects the ARTA account to it.
+- An email alone never opens an account that already exists.
+- An account created this way has no password until the person chooses one, by asking to reset it.
+
 ## Projects in the settings
 
 The way from before the apps, which still works. Use an app for new ones.

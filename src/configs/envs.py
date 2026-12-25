@@ -101,6 +101,8 @@ class Config:
     AUTH: AuthConfig = AuthConfig()
     SITE_URL: str = os.getenv("SITE_URL", "").rstrip("/")
     """Address of the pages of the ARTA account. With it, only they run, without the API"""
+    ARTA_SITE_URL: str = os.getenv("ARTA_SITE_URL", "").rstrip("/")
+    """In the API: where the site of the ARTA account is, for the apps that accept it"""
     SITE_ADMINS: frozenset[str] = frozenset(
         email.strip().lower()
         for email in os.getenv("SITE_ADMINS", "").split(",")
