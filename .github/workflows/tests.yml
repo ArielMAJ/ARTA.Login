@@ -53,4 +53,32 @@ jobs:
           cache: poetry
       - run: poetry install --no-root
       - run: poetry run alembic upgrade head
-      - run: poetry run pytest
+      - run: poetry run pytest --cov
+      - name: Show the coverage in the report
+        if: always()
+        run: |
+          {
+            echo "## Test coverage"
+            poetry run coverage report --format=markdown --skip-covered --sort=cover
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  quality:
+    name: Quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pipx install ruff==0.16.9
+      - name: Look for likely mistakes and code that is too complex
+        run: ruff check --output-format github
+      - name: Show it in the report
+        if: always()
+        run: |
+          {
+            echo "## Quality"
+            echo '```'
+            ruff check --output-format concise || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

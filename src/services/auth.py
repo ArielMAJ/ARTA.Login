@@ -82,7 +82,7 @@ class AuthService:
                 options={"require": ["aud", "exp", "sub", "uid", "ver", "jti"]},
             )
         except jwt.InvalidTokenError:
-            raise CredentialsException()
+            raise CredentialsException() from None
         user: Union[User, None] = await User.get_by_id(payload["uid"])
         if (
             user is None
