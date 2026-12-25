@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ t.privacy }}{% endblock %}
+{% block shape %}wide{% endblock %}
+{% block card %}
+<article class="text">
+  <h1>{{ t.privacy }}</h1>
+  <p>{{ p.intro }}</p>
+  {% for part in p.parts %}
+  <h2>{{ part.title }}</h2>
+  {% for line in part.text %}<p>{{ line }}</p>{% endfor %}
+  {% if part.list %}<ul>{% for item in part.list %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+  {% endfor %}
+  {% if contact %}
+  <h2>{{ p.contact_title }}</h2>
+  <p>{{ p.contact_text }} <a href="mailto:{{ contact }}">{{ contact }}</a></p>
+  {% endif %}
+  <p class="hint">{{ p.updated }}</p>
+</article>
+<p class="other"><a href="/delete-account">{{ t.delete }}</a> · <a href="/">{{ t.home }}</a></p>
+{% endblock %}

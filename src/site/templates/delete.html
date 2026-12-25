@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% import "parts.html" as parts %}
+{% block title %}{{ t.delete }}{% endblock %}
+{% block card %}
+{% if done %}
+<h1>{{ t.deleted_title }}</h1>
+<p role="status">{{ t.deleted_text }}</p>
+<a class="main" href="/login">{{ t.home }}</a>
+{% else %}
+<h1>{{ t.delete }}</h1>
+{{ parts.problem(error) }}
+<p>{{ t.delete_text }}</p>
+<ul class="points">
+  <li>{{ t.delete_data }}</li>
+  <li>{{ t.delete_apps }}</li>
+  <li>{{ t.delete_forever }}</li>
+</ul>
+{% if user %}
+<form method="post" action="/delete-account">
+  <p><strong>{{ user.email }}</strong></p>
+  {{ parts.password(t, t.current_password) }}
+  <button class="main danger">{{ t.delete_forever_button }}</button>
+</form>
+<p class="other"><a href="/">{{ t.cancel }}</a></p>
+{% else %}
+<p>{{ t.delete_login }}</p>
+<a class="main" href="/login">{{ t.login }}</a>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -57,6 +57,9 @@ flowchart TD
     size --> protect["site/app<br/><i>is it from the site itself? too many? and the headers</i>"]
     protect --> routes["site/routes<br/><i>the login is in a cookie</i>"]
     routes --> services["AuthService, UserService, EmailLinkService"]
+    protect --> openid["site/openid<br/><i>login of other apps</i>"]
+    protect --> admin["site/admin<br/><i>the panel, for SITE_ADMINS with the password written again</i>"]
+    admin --> apps["AppService"]
     routes --> pages["site/pages<br/><i>language, words and templates</i>"]
 ```
 
@@ -129,6 +132,8 @@ erDiagram
     users ||--o{ consents : gave
     apps ||--o{ consents : received
     signing_keys
+    apps ||--o{ app_changes : "what the panel changed"
+    users |o--o{ app_changes : did
 ```
 
 | Name in Redis | What it is |
@@ -136,6 +141,7 @@ erDiagram
 | `login:session:{project}:{account}` | Id of the login that works. When the project allows many, the id is also in the name |
 | `login:flow:{hash}` | An app that waits for a person who is logging in, for 24 hours |
 | `login:code:{hash}`, `login:used:{hash}` | What a code is worth, for 1 minute, and what it opened |
+| `login:unlocked:{project}:{login}` | Who wrote the password again to use the panel, for 15 minutes |
 | `login:access:{hash}` | Lets an app ask who the person is, for 10 minutes |
 
 `signing_keys` has the private keys encrypted with a key that comes from `SECRET_KEY`. If it changes, new ones are made.

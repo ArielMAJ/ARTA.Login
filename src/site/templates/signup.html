@@ -13,6 +13,7 @@
   {{ parts.email(t, email) }}
   {{ parts.password(t, t.password, true) }}
   <button class="main">{{ t.signup }}</button>
+  <p class="hint">{{ t.signup_privacy }} <a href="/privacy">{{ t.privacy }}</a></p>
 </form>
 <p class="other">{{ t.has_account }} <a href="/login{{ parts.and_flow(flow_id) }}">{{ t.login }}</a></p>
 {% endblock %}
