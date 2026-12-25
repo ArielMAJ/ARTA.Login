@@ -94,15 +94,9 @@ python -m src.manage_apps list
 
 - The key is shown only once. The app sends it in the `API-KEY` header, from its server and never from a browser. To change it, `new-key` makes another, and both work meanwhile.
 - The types are `password`, `arta`, `google`, `github` and `apple`. Only `password` and `arta` work for now. The app asks which ones to show in `GET /auth/methods`.
-- **From the first app on, every request needs a key**, so give it to the server that already uses this one before anything else. `--take-accounts` makes the accounts from before belong to the first app, with the same ids. People have to log in again.
+- **From the first app on, every request needs a key**, so give it to the server that already uses this one before anything else.
 
-Where commands can't reach the database, `FIRST_APP` registers the first app when the service starts, with the accounts from before. It only has the SHA-256 of the key, so it isn't a secret. `make project-key` makes both. Give the key to the server of the app first:
-
-```json
-{"slug": "my-app", "name": "My App", "app_url": "https://my-app.example.com", "login_methods": ["password"], "key_sha256": "..."}
-```
-
-It does nothing when there is already an app, and can be taken out after.
+To choose the key before, `make project-key` makes one with its SHA-256, and `add` takes only that: `--key-sha256 ...`.
 
 ## The site of the ARTA account
 
@@ -114,7 +108,7 @@ With `SITE_URL`, this service has only those pages, and nothing of the API. So t
 SITE_URL=http://localhost:3000 make run
 ```
 
-- Register the first app with `--take-accounts` before opening the site. Until then, the accounts of the projects in the settings are of no app, so they would open it too.
+- Register the first app before opening the site. Until then, the accounts of the projects in the settings are of no app, so they would open it too.
 - `/privacy` says what is kept and why. `SITE_CONTACT` is the email that answers for it. Change that page together with what it describes.
 - `/delete-account` deletes the account at once, with the password. The apps keep what they have.
 - `SITE_URL` is also where the links of its emails go, so ARTA.Notifications has to accept that address.
@@ -124,7 +118,7 @@ SITE_URL=http://localhost:3000 make run
 
 The site has a panel to manage the apps, in `/admin`: create one, choose its types of login, change its addresses and keys, turn it off, and see who changed what. `SITE_ADMINS` has the emails of who can use it, separated by commas. They need an ARTA account with that email confirmed, and write the password again before entering. Everyone else sees a page that doesn't exist.
 
-The first app isn't created there, since from it on every server needs a key: use `FIRST_APP` or the command.
+The first app isn't created there, since from it on every server needs a key: use the command.
 
 ### Continue with ARTA
 

@@ -163,7 +163,7 @@ async def test_an_app_from_the_beginning(apps, admin, client):
 
 async def test_the_first_app_is_not_made_here(admin):
     form = {"slug": "first", "name": "First", "url": "https://first.test"}
-    assert "FIRST_APP" in (await admin.post("/admin/apps", data=form)).text
+    assert "with the command" in (await admin.post("/admin/apps", data=form)).text
     async with db():
         assert not await App.get_all()
 
