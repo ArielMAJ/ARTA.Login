@@ -16,6 +16,10 @@ from src.utils.enums import UserTypeEnum
 
 
 class UserService:
+    def __init__(self, project: Project):
+        """Only the accounts of this one exist for whoever is asking."""
+        self.project = project
+
     async def get_all(self) -> List[User]:
         """
         Retrieve a list of all users.
@@ -23,7 +27,7 @@ class UserService:
         Returns:
             List[User]: A list of User objects.
         """
-        return await User.get_all()
+        return await User.get_all(User.app_id == self.project.app_id)
 
     async def get_user(self, user_id: int) -> User:
         """
@@ -35,13 +39,15 @@ class UserService:
         Returns:
             User: The User object.
         """
-        user: Union[User, None] = await User.get_by_id(user_id)
+        user: Union[User, None] = await User.get(
+            User.id == user_id, User.app_id == self.project.app_id
+        )
         if not user:
             raise NotFoundException(User)
         return user
 
     async def create_default_user(
-        self, project: Project, user: UserRegister, language: str | None = None
+        self, user: UserRegister, language: str | None = None
     ) -> User:
         """
         Create a new user.
@@ -52,13 +58,14 @@ class UserService:
         Returns:
             User: The created User object.
         """
-        if await User.get_by_email(user.email):
+        if await User.get_by_email(user.email, self.project.app_id):
             raise UserAlreadyRegistereException(user.email)
         user_type: UserType = await UserType.get_by_title(UserTypeEnum.USER)
         if not user_type:
             raise NotFoundException(UserType)
-        emails = NotificationService.settings_of(project)
+        emails = NotificationService.settings_of(self.project)
         created = await User.new(
+            app_id=self.project.app_id,
             user_type_id=user_type.id,
             # Also without emails: nobody showed that it is theirs
             is_email_confirmed=False,
@@ -67,7 +74,7 @@ class UserService:
         )
         if emails and user.send_email:
             try:
-                await EmailLinkService.send_confirmation(project, created)
+                await EmailLinkService.send_confirmation(self.project, created)
             except EmailNotSentException:
                 pass  # The account exists, and can ask for another email
         return created
@@ -83,7 +90,10 @@ class UserService:
         """
         known = {
             user.email: user.language
-            for user in await User.get_all(User.email.in_({e.lower() for e in emails}))
+            for user in await User.get_all(
+                User.email.in_({e.lower() for e in emails}),
+                User.app_id == self.project.app_id,
+            )
         }
         return {email: known.get(email.lower()) for email in emails}
 
@@ -105,7 +115,7 @@ class UserService:
         """
         user: User = await self.get_user(user_id)
         if user.email != updated_user.email:
-            if await User.get_by_email(updated_user.email):
+            if await User.get_by_email(updated_user.email, self.project.app_id):
                 raise UserAlreadyRegistereException(updated_user.email)
             # Nobody confirmed the new one, and the old one can't change this account
             await EmailLinkService.forget_links(user_id)

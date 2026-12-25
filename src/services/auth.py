@@ -36,8 +36,8 @@ class Login:
 
 class AuthService:
     @staticmethod
-    async def authenticate_user(username: str, password: str):
-        user: Union[User, None] = await User.get_by_email(username)
+    async def authenticate_user(project: Project, username: str, password: str):
+        user: Union[User, None] = await User.get_by_email(username, project.app_id)
         right = await verify_password_of(password, user.password if user else None)
         if not right or not user.can_enter:
             logger.warning(f"Login refused: user={user.id if user else None}")
@@ -86,6 +86,7 @@ class AuthService:
         user: Union[User, None] = await User.get_by_id(payload["uid"])
         if (
             user is None
+            or user.app_id != project.app_id
             or user.email != payload["sub"]
             or user.session_version != payload["ver"]
         ):
