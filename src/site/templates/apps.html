@@ -20,6 +20,8 @@
 <p>{{ t.apps_text }}</p>
 <ul class="apps">
   {% for app in apps %}
+  {# AppService only registers addresses with https #}
+  {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
   <li><a href="{{ app.app_url }}">
     <span class="initial" aria-hidden="true">{{ app.name[0] | upper }}</span>
     <span class="app">{{ app.name }}</span>
