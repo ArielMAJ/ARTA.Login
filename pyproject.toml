@@ -22,7 +22,7 @@ bcrypt = "^5.0"
 argon2-cffi = "^25.1"
 python-multipart = "^0.0.37"
 pydantic = {extras = ["email"], version = "^2.11.4"}
-redis = "^6"
+redis = "^8"
 
 
 [tool.poetry.group.dev.dependencies]
