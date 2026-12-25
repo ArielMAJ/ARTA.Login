@@ -6,6 +6,8 @@ import os
 
 from sqlalchemy import URL, AsyncAdaptedQueuePool, NullPool
 
+from src.configs.projects import Project, read_projects
+
 
 class DatabaseConfig:
     """Database configuration."""
@@ -61,7 +63,8 @@ class DatabaseConfig:
 class AuthConfig:
     SECRET_KEY: str = os.getenv("SECRET_KEY")
     ALGORITHM: str = os.getenv("ALGORITHM")
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES"))
+    REDIS_URL: str = os.getenv("REDIS_URL", "")
+    """Knows which logins work. Without it nobody gets in."""
 
 
 class NotificationsConfig:
@@ -76,7 +79,6 @@ class NotificationsConfig:
     """Opens Vercel's protection of the service. Only needed on Vercel."""
     APP_URL: str = os.getenv("APP_URL", "").rstrip("/")
     """Site with the pages that the links of the emails open"""
-    ENABLED: bool = bool(URL and API_KEY and APP_URL)
 
 
 class Config:
@@ -97,6 +99,7 @@ class Config:
     DATABASE: DatabaseConfig = DatabaseConfig()
     NOTIFICATIONS: NotificationsConfig = NotificationsConfig()
     AUTH: AuthConfig = AuthConfig()
+    PROJECTS: tuple[Project, ...] = read_projects(os.getenv("PROJECTS", ""))
 
 
 class TestConfig(Config):

@@ -7,13 +7,21 @@ from src.exceptions.http_exceptions import (
     InvalidPermissionLevelException,
     WrongPasswordException,
 )
-from src.schemas.user import UserOut, UserRegister, UserUpdate
+from src.schemas.user import PasswordConfirmation, UserOut, UserRegister, UserUpdate
 from src.services.auth import AuthService
 from src.services.user_service import UserService
 from src.utils.auth_util import verify_password_of
-from src.utils.rate_limits import PASSWORD, register_limit_dependency
+from src.utils.projects import CurrentProject
+from src.utils.rate_limits import PASSWORD, REGISTER
 
 router = APIRouter()
+
+
+async def require_password(user: User, password: str | None) -> None:
+    """A stolen session isn't enough to take or delete the account."""
+    await PASSWORD.consume(str(user.id))
+    if not await verify_password_of(password or "", user.password):
+        raise WrongPasswordException()
 
 
 @router.get("/", response_model=List[UserOut])
@@ -67,9 +75,8 @@ async def get_user(
 @router.post(
     "/register",
     response_model=UserOut,
-    dependencies=[Depends(register_limit_dependency)],
 )
-async def create_default_user(user: UserRegister):
+async def create_default_user(project: CurrentProject, user: UserRegister):
     """
     Create a new default user.
 
@@ -79,7 +86,8 @@ async def create_default_user(user: UserRegister):
     Returns:
         User: The created User object.
     """
-    return await UserService().create_default_user(user)
+    await REGISTER.consume(project.id)
+    return await UserService().create_default_user(project, user)
 
 
 @router.put("/{user_id}", response_model=None)
@@ -99,11 +107,7 @@ async def update_user(
         User: The updated User object.
     """
     if current_user.id == user_id and current_user.can_update_own:
-        PASSWORD.consume(str(user_id))
-        if not await verify_password_of(
-            user.current_password or "", current_user.password
-        ):
-            raise WrongPasswordException()
+        await require_password(current_user, user.current_password)
         return await UserService().update_user(user_id, user)
     if not current_user.can_update_all:
         raise InvalidPermissionLevelException()
@@ -115,14 +119,18 @@ async def update_user(
 async def delete_user(
     current_user: Annotated[User, Depends(AuthService.get_current_active_user)],
     user_id: int,
+    confirmation: PasswordConfirmation | None = None,
 ) -> None:
     """
-    Delete a user by ID.
+    Delete a user by ID. Your own account needs your password.
 
     Args:
         user_id (int): The ID of the user.
     """
     if current_user.id == user_id and current_user.can_delete_own:
+        await require_password(
+            current_user, confirmation.current_password if confirmation else None
+        )
         return await UserService().delete_user(user_id)
     if not current_user.can_delete_all:
         raise InvalidPermissionLevelException()

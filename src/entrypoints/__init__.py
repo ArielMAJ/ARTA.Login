@@ -2,6 +2,7 @@ from fastapi import Depends
 from fastapi.routing import APIRouter
 
 from src.entrypoints import auth, monitoring, random_response, root_response, user
+from src.utils.projects import project_dependency
 from src.utils.rate_limits import requests_limit_dependency
 
 router = APIRouter()
@@ -14,13 +15,13 @@ router.include_router(
     user.router,
     prefix="/user",
     tags=["User"],
-    dependencies=[Depends(requests_limit_dependency)],
+    dependencies=[Depends(requests_limit_dependency), Depends(project_dependency)],
 )
 router.include_router(
     auth.router,
     prefix="/auth",
     tags=["Auth"],
-    dependencies=[Depends(requests_limit_dependency)],
+    dependencies=[Depends(requests_limit_dependency), Depends(project_dependency)],
 )
 
 __all__ = ["router"]

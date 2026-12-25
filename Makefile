@@ -81,8 +81,12 @@ major: ## Bump project version to next major (breaking change).
 generate-secret-key: ## Generate a new secret key.
 	poetry run python -c 'import secrets; print(secrets.token_hex(32))'
 
+.PHONY: project-key
+project-key: ## Generate the key of a project, and what goes in PROJECTS.
+	poetry run python -m src.configs.projects
+
 .PHONY: init-env
-init-env: ## Copy .env.example to .env and populate SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES.
+init-env: ## Copy .env.example to .env and populate SECRET_KEY and ALGORITHM.
 	@if [ -f .env ]; then \
 		echo "Error: .env already exists. Aborting."; \
 		exit 1; \
@@ -95,8 +99,8 @@ init-env: ## Copy .env.example to .env and populate SECRET_KEY, ALGORITHM, ACCES
 
 	@cp .env.example .env
 	@cp .env.docker.example .env.docker
-	@sed -i '' -e '/^SECRET_KEY=/d' -e '/^ALGORITHM=/d' -e '/^ACCESS_TOKEN_EXPIRE_MINUTES=/d' .env
-	@sed -i '' -e '/^SECRET_KEY=/d' -e '/^ALGORITHM=/d' -e '/^ACCESS_TOKEN_EXPIRE_MINUTES=/d' .env.docker
+	@sed -i '' -e '/^SECRET_KEY=/d' -e '/^ALGORITHM=/d' .env
+	@sed -i '' -e '/^SECRET_KEY=/d' -e '/^ALGORITHM=/d' .env.docker
 
 	@SECRET_KEY=$$( \
 		if command -v python >/dev/null 2>&1; then \
@@ -114,9 +118,7 @@ init-env: ## Copy .env.example to .env and populate SECRET_KEY, ALGORITHM, ACCES
 	echo "SECRET_KEY=$$SECRET_KEY" | tee -a .env .env.docker > /dev/null
 
 	@echo "ALGORITHM=HS256" >> .env
-	@echo "ACCESS_TOKEN_EXPIRE_MINUTES=30" >> .env
 	@echo "ALGORITHM=HS256" >> .env.docker
-	@echo "ACCESS_TOKEN_EXPIRE_MINUTES=30" >> .env.docker
 
 .PHONY: clean
 clean: ## Clean project's temporary files.

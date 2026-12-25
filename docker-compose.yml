@@ -11,6 +11,7 @@ services:
       - "${SSO_PORT:-3001}:3000"
     depends_on:
       - sso-db
+      - sso-redis
 
   sso-db:
     image: postgres:16.3
@@ -21,6 +22,14 @@ services:
       - "${POSTGRES_PORT:-5432}:${POSTGRES_PORT:-5432}"
     volumes:
       - pgdata:/var/lib/postgresql/data
+
+  # Everybody logs in again when it stops, so there is nothing to keep
+  sso-redis:
+    image: redis:8-alpine
+    restart: always
+    command: ["redis-server", "--save", "", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
 
 volumes:
   pgdata:

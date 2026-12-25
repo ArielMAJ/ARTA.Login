@@ -1,6 +1,6 @@
 from typing import List, Union
 
-from src.configs.envs import Config
+from src.configs.projects import Project
 from src.database.models.user_types import UserType
 from src.database.models.users import User
 from src.exceptions.http_exceptions import (
@@ -11,6 +11,7 @@ from src.exceptions.http_exceptions import (
 )
 from src.schemas.user import UserRegister, UserUpdate
 from src.services.email_link_service import EmailLinkService
+from src.services.notification_service import NotificationService
 from src.utils.enums import UserTypeEnum
 
 
@@ -39,7 +40,7 @@ class UserService:
             raise NotFoundException(User)
         return user
 
-    async def create_default_user(self, user: UserRegister) -> User:
+    async def create_default_user(self, project: Project, user: UserRegister) -> User:
         """
         Create a new user.
 
@@ -54,7 +55,7 @@ class UserService:
         user_type: UserType = await UserType.get_by_title(UserTypeEnum.USER)
         if not user_type:
             raise NotFoundException(UserType)
-        emails = Config.NOTIFICATIONS.ENABLED
+        emails = NotificationService.settings_of(project)
         created = await User.new(
             user_type_id=user_type.id,
             # Also without emails: nobody showed that it is theirs
@@ -63,7 +64,7 @@ class UserService:
         )
         if emails and user.send_email:
             try:
-                await EmailLinkService.send_confirmation(created)
+                await EmailLinkService.send_confirmation(project, created)
             except EmailNotSentException:
                 pass  # The account exists, and can ask for another email
         return created
