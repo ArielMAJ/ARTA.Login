@@ -1,7 +1,7 @@
 [tool.poetry]
-name = "fastapi-backend-template"
-version = "2.4.0"
-description = "A FastAPI backend template."
+name = "arta-sso"
+version = "2.4.1"
+description = "One login for any project."
 authors = ["ArielMAJ <ariel.maj@hotmail.com>"]
 readme = "README.md"
 license = "MIT"

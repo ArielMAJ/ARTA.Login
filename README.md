@@ -1,20 +1,10 @@
-# FastAPI Backend Template
+# ARTA.SSO
 
-A FastAPI backend template for a kickstart on new projects.
+One login for any project: accounts, sessions, and emails to confirm an address or choose a new password. Each project has its own key and its own logins, and the accounts are the same in all of them.
 
-## Features
+It is made with FastAPI, Postgres (SQLAlchemy and Alembic) and Redis, which knows which logins still work.
 
-- **FastAPI**: A modern, fast web framework for building APIs with Python.
-- **Swagger UI**: FastAPI automatically generates interactive API documentation.
-- **SQLAlchemy**: Database toolkit and ORM for SQL databases.
-- **Alembic**: Lightweight database migration tool for SQLAlchemy.
-- **Pytest**: Testing framework.
-- **Poetry**: Dependency management and packaging.
-- **Pre-commit**: Framework for managing and maintaining multi-language pre-commit hooks.
-- **Makefile**: Simplified commands for development tasks.
-- **Docker Compose**: Containerized development environment for Postgres database.
-- **.env**: Environment variables management.
-- **GitHub Actions**: CI/CD workflows for automated testing.
+It began from [FastAPI-backend-template](https://github.com/ArielMAJ/FastAPI-backend-template), which is only for starting new services.
 
 ## Installation and Setup
 
@@ -38,8 +28,8 @@ These steps assume you have `make` installed. If you don't have it, copy and run
 1. **Clone the Repository**
 
    ```bash
-   git clone https://github.com/ArielMAJ/FastAPI-backend-template.git
-   cd FastAPI-backend-template
+   git clone https://github.com/ArielMAJ/ARTA.SSO.git
+   cd ARTA.SSO
    ```
 
 2. **Set Up Environment Variables**
