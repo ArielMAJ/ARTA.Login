@@ -5,7 +5,8 @@ number and a symbol to pass the rules, so this looks for the word.
 
 import re
 
-WORDS = frozenset("""
+WORDS = frozenset(
+    """
     abc abcd abcde abcdef access admin administrator adminadmin amor amore angel asdf
     asdfgh asdfghjkl azerty babygirl baseball batman brasil brazil changeme charlie
     computer contrasena contraseña corinthians daniel default donald dragon edgesimpy
@@ -15,7 +16,8 @@ WORDS = frozenset("""
     princesa princess qazwsx qwe qwer qwert qwerty qwertyuiop root samsung santos secret
     segredo senha shadow summer sunshine superman teamo teste test testing trustno trustnoone
     user usuario vasco verao welcome whatever winter zxcvbn zxcvbnm
-    """.split())
+    """.split()
+)
 _LOOKALIKES = str.maketrans("@4031!57$", "aaoeiists")
 _KEYS_IN_ORDER = "01234567890123456789 98765432109876543210"
 

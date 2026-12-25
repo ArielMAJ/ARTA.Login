@@ -9,7 +9,7 @@ from typing import Literal
 
 from fastapi_async_sqlalchemy import db
 from loguru import logger
-from sqlalchemy import delete, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from src.configs.projects import Project
@@ -45,8 +45,8 @@ class EmailLinkService:
         await cls._send_link(project, user, "confirm", language)
 
     @classmethod
-    async def confirm(cls, token: str) -> None:
-        user_id = await cls._use(token, "confirm")
+    async def confirm(cls, project: Project, token: str) -> None:
+        user_id = await cls._use(project, token, "confirm")
         await db.session.execute(
             update(User).where(User.id == user_id).values(is_email_confirmed=True)
         )
@@ -58,7 +58,7 @@ class EmailLinkService:
         """Ends the same way whether or not there is an account."""
         cls._require_emails(project)
         started = time.monotonic()
-        user = await User.get_by_email(email)
+        user = await User.get_by_email(email, project.app_id)
         if user and user.can_enter:
             try:
                 await cls._send_link(project, user, "reset", language)
@@ -75,7 +75,7 @@ class EmailLinkService:
         language: str | None = None,
     ) -> None:
         """Changes the password and logs out everywhere."""
-        user_id = await cls._use(token, "reset")
+        user_id = await cls._use(project, token, "reset")
         user = await User.get_by_id(user_id)
         if not user.can_enter:
             raise InvalidLinkException()
@@ -155,14 +155,20 @@ class EmailLinkService:
         logger.info(f"Email {template} sent to user {user_id}")
 
     @classmethod
-    async def _use(cls, token: str, purpose: Purpose) -> int:
-        """Returns whose it is. It is deleted, so it can't be used again."""
+    async def _use(cls, project: Project, token: str, purpose: Purpose) -> int:
+        """
+        Returns whose it is. It is deleted, so it can't be used again. The one of another
+        app stays as it was.
+        """
         result = await db.session.execute(
             delete(EmailToken)
             .where(
                 EmailToken.token_hash == cls._hash(token),
                 EmailToken.purpose == purpose,
                 EmailToken.expires_at > datetime.now(timezone.utc),
+                EmailToken.user_id.in_(
+                    select(User.id).where(User.app_id == project.app_id)
+                ),
             )
             .returning(EmailToken.user_id)
         )

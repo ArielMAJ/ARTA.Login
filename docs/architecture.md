@@ -16,14 +16,15 @@ flowchart LR
     sso -->|"links to confirm and reset"| notifications["ARTA.Notifications"]
 ```
 
-The accounts are the same in all the projects. The logins aren't: the token of one project doesn't work in another.
+Each app of the database has its own accounts, and the token of one app doesn't work in another. The projects of the settings, from before
+the apps, share the accounts that are of no app.
 
 ## 2. Components
 
 ```mermaid
 flowchart TD
     request(["Request"]) --> size["SizeLimitMiddleware"]
-    size --> projects["projects<br/><i>which project has this key</i>"]
+    size --> projects["projects<br/><i>which app or project has this key, and its types of login</i>"]
     projects --> auth["entrypoints/auth<br/><i>token, logout, verify, emails</i>"]
     projects --> users["entrypoints/user, user_types"]
     auth --> limits["rate_limits"]
@@ -76,6 +77,8 @@ Checking and renewing is one operation in Redis, so what ended doesn't come back
 ```mermaid
 erDiagram
     user_types ||--o{ users : "says what they can do"
+    apps |o--o{ users : "are only of"
+    apps ||--o{ app_keys : has
     users ||--o{ email_tokens : has
 ```
 

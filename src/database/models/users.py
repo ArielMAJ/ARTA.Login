@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING, Union
 
-from sqlalchemy import ForeignKey, String, text, true
+from sqlalchemy import ForeignKey, Index, String, text, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from typing_extensions import Self
 
@@ -13,13 +13,20 @@ if TYPE_CHECKING:
 
 class User(ModelBase):
     __tablename__ = "users"
+    # One account for each email in each app, also with two sign-ups at the same time
+    __table_args__ = (
+        Index("uq_users_email_app", "email", text("coalesce(app_id, 0)"), unique=True),
+    )
+
+    app_id: Mapped[Union[int, None]] = mapped_column(
+        ForeignKey("apps.id"), nullable=True, index=True
+    )
+    """The only one where this account exists. Without it, it is an ARTA account"""
 
     name: Mapped[str] = mapped_column(
         String(255), nullable=False, unique=False, index=True
     )
-    email: Mapped[str] = mapped_column(
-        String(255), nullable=False, unique=True, index=True
-    )
+    email: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     password: Mapped[str] = mapped_column(String(255), nullable=False)
 
     is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
@@ -45,8 +52,11 @@ class User(ModelBase):
     user_type_data: Mapped["UserType"] = relationship(lazy="joined")
 
     @classmethod
-    async def get_by_email(cls, email: str) -> Union[Self, None]:
-        return await cls.get(cls.email == email)
+    async def get_by_email(
+        cls, email: str, app_id: Union[int, None]
+    ) -> Union[Self, None]:
+        """Always of one app, as the same email can have an account in each."""
+        return await cls.get(cls.email == email, cls.app_id == app_id)
 
     @property
     def can_enter(self) -> bool:

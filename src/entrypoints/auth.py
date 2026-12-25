@@ -5,13 +5,20 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
 from src.database.models.users import User
 from src.exceptions.http_exceptions import CredentialsException
-from src.schemas.auth import EmailIn, LinkToken, NewPassword, Token, VerifyTokenResponse
+from src.schemas.auth import (
+    EmailIn,
+    LinkToken,
+    LoginMethodsOut,
+    NewPassword,
+    Token,
+    VerifyTokenResponse,
+)
 from src.services.auth import AuthService, Login
 from src.services.email_link_service import EmailLinkService
 from src.services.session_service import SessionService
 from src.utils.enums import UserPermissionsEnum
 from src.utils.languages import CurrentLanguage
-from src.utils.projects import CurrentProject
+from src.utils.projects import CurrentProject, PasswordProject
 from src.utils.rate_limits import CONFIRMATION, LOGIN, RESET
 
 router = APIRouter()
@@ -23,20 +30,26 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
 
 @router.post("/token", response_model=Token)
 async def login_for_access_token(
-    project: CurrentProject,
+    project: PasswordProject,
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
 ) -> Token:
     username = form_data.username.strip().lower()
     if len(username) > MAX_EMAIL_LENGTH or "\0" in username:
         raise CredentialsException()
-    await LOGIN.consume(username)
+    await LOGIN.consume(f"{project.id} {username}")
     user: Union[User, None] = await AuthService.authenticate_user(
-        username, form_data.password
+        project, username, form_data.password
     )
     if not user:
         raise CredentialsException()
     access_token, expires_at = await AuthService.start_session(project, user)
     return Token(access_token=access_token, token_type="bearer", expires_at=expires_at)
+
+
+@router.get("/methods", response_model=LoginMethodsOut)
+async def get_login_methods(project: CurrentProject) -> LoginMethodsOut:
+    """The types of login that the app shows, as an admin can change them."""
+    return LoginMethodsOut(methods=project.login_methods)
 
 
 @router.post("/logout", status_code=204)
@@ -78,25 +91,25 @@ async def send_email_confirmation(
 
 
 @router.post("/email-confirmation/confirm", status_code=204)
-async def confirm_email(link: LinkToken) -> None:
-    await EmailLinkService.confirm(link.token)
+async def confirm_email(project: CurrentProject, link: LinkToken) -> None:
+    await EmailLinkService.confirm(project, link.token)
 
 
 @router.post("/password-reset", status_code=204)
 async def request_password_reset(
-    project: CurrentProject, request: EmailIn, language: CurrentLanguage
+    project: PasswordProject, request: EmailIn, language: CurrentLanguage
 ) -> None:
     """
     Sends a link to choose a new password. The answer is the same whether or not there
     is an account with this email.
     """
-    await RESET.consume(request.email)
+    await RESET.consume(f"{project.id} {request.email}")
     await EmailLinkService.request_reset(project, request.email, language)
 
 
 @router.post("/password-reset/confirm", status_code=204)
 async def reset_password(
-    project: CurrentProject, new: NewPassword, language: CurrentLanguage
+    project: PasswordProject, new: NewPassword, language: CurrentLanguage
 ) -> None:
     """Changes the password and ends every session."""
     await EmailLinkService.reset(project, new.token, new.password, language)

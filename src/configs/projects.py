@@ -7,6 +7,7 @@ import hmac
 import os
 import re
 import secrets
+from enum import StrEnum
 from hashlib import sha256
 
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
@@ -15,10 +16,22 @@ IDLE_MINUTES = int(os.getenv("SESSION_IDLE_MINUTES") or 30)
 MAX_MINUTES = int(os.getenv("SESSION_MAX_MINUTES") or 8 * 60)
 
 
+class LoginMethod(StrEnum):
+    PASSWORD = "password"
+    """Email and password, with an account of only that app"""
+    ARTA = "arta"
+    GOOGLE = "google"
+    GITHUB = "github"
+    APPLE = "apple"
+
+
 class Project(BaseModel, frozen=True, extra="forbid", hide_input_in_errors=True):
     id: str = Field(pattern=r"^[a-z0-9-]{1,40}$")
     keys_sha256: tuple[str, ...] = Field(repr=False, default=())
     """More than one while a key is being changed"""
+    app_id: int | None = None
+    """In the database, for the ones whose accounts are only theirs"""
+    login_methods: tuple[LoginMethod, ...] = (LoginMethod.PASSWORD,)
     idle_minutes: int = Field(IDLE_MINUTES, gt=0)
     """A login ends after this long without use"""
     max_minutes: int = Field(MAX_MINUTES, gt=0)
@@ -58,6 +71,8 @@ def read_projects(text: str) -> tuple[Project, ...]:
         raise ValueError(f"PROJECTS is wrong: {', '.join(sorted(wrong))}") from None
     if len({project.id for project in projects}) != len(projects):
         raise ValueError("Two projects in PROJECTS have the same id")
+    if any(project.app_id is not None for project in projects):
+        raise ValueError("The apps with app_id are in the database, not in PROJECTS")
     keys = [key for project in projects for key in project.keys_sha256]
     if len(set(keys)) != len(keys) or not all(p.keys_sha256 for p in projects):
         raise ValueError("Each project in PROJECTS needs a key of its own")
