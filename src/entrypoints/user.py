@@ -16,11 +16,13 @@ from src.schemas.user import (
     UserUpdate,
 )
 from src.services.auth import AuthService
+from src.services.signup_service import SignupService
 from src.services.user_service import UserService
 from src.utils.auth_util import verify_password_of
 from src.utils.languages import CurrentLanguage
 from src.utils.projects import CurrentProject, OwnLoginProject
 from src.utils.rate_limits import PASSWORD, REGISTER
+from src.utils.visitors import CurrentVisitor
 
 router = APIRouter()
 
@@ -103,7 +105,10 @@ async def get_user(
     response_model=UserOut,
 )
 async def create_default_user(
-    project: OwnLoginProject, user: UserRegister, language: CurrentLanguage
+    project: OwnLoginProject,
+    user: UserRegister,
+    language: CurrentLanguage,
+    visitor: CurrentVisitor,
 ):
     """
     Create a new default user.
@@ -115,7 +120,9 @@ async def create_default_user(
         User: The created User object.
     """
     await REGISTER.consume(project.id)
-    return await UserService(project).create_default_user(user, language)
+    created = await UserService(project).create_default_user(user, language)
+    await SignupService.tell(project, created, visitor)
+    return created
 
 
 @router.put("/{user_id}", response_model=None)

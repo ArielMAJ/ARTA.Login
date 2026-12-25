@@ -13,7 +13,7 @@ flowchart LR
     project -->|"logins and accounts, with the key of the project"| sso["ARTA.SSO<br/><i>FastAPI, this repository</i>"]
     sso --> database[("PostgreSQL<br/><i>accounts</i>")]
     sso --> redis[("Redis<br/><i>logins and counts of attempts</i>")]
-    sso -->|"links to confirm and reset"| notifications["ARTA.Notifications"]
+    sso -->|"links to confirm and reset, and each new account"| notifications["ARTA.Notifications"]
     person -->|"ARTA account"| site["Site of the ARTA account<br/><i>this repository, with SITE_URL</i>"]
     site --> database
     site --> redis
@@ -39,6 +39,8 @@ flowchart TD
     users --> authService
     auth --> links["EmailLinkService<br/><i>links that work once</i>"]
     users --> userService["UserService"]
+    users --> signupService["SignupService<br/><i>tells about each new account</i>"]
+    signupService --> notifications
     authService --> sessions["SessionService<br/><i>which logins work</i>"]
     links --> notificationService["NotificationService"]
     authService --> database[("PostgreSQL")]
@@ -48,6 +50,8 @@ flowchart TD
     limits --> redis
     notificationService --> notifications["ARTA.Notifications"]
 ```
+
+Who the person is (address, place and device) comes from the server of the app, in headers of its own, or from Vercel in the site. It goes only to ARTA.Notifications, and isn't kept here.
 
 The site has the same services, with pages in the place of the entrypoints:
 

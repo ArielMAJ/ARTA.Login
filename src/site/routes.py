@@ -21,6 +21,7 @@ from src.schemas.user import UserRegister
 from src.services.auth import AuthService
 from src.services.email_link_service import EmailLinkService
 from src.services.session_service import SessionService
+from src.services.signup_service import SignupService
 from src.services.user_service import UserService
 from src.site.openid import flow_for
 from src.site.pages import IS_SECURE, LANGUAGE_COOKIE, WORDS, language_of, render
@@ -35,6 +36,7 @@ from src.utils.rate_limits import (
     SITE_TRIES,
     address_of,
 )
+from src.utils.visitors import visitor_of_site
 
 router = APIRouter()
 
@@ -167,9 +169,10 @@ async def sign_up(
         await SITE_TRIES.consume(address_of(request))
         account = UserRegister(name=name, email=email, password=password)
         await SITE_ACCOUNTS.consume(address_of(request))
-        await UserService(ARTA).create_default_user(
+        created = await UserService(ARTA).create_default_user(
             account, language_of(request), values.get("flow_id", "")
         )
+        await SignupService.tell(ARTA, created, visitor_of_site(request))
         return await enter(account.email, account.password, flow)
     except IntegrityError:
         # Someone created the same one at the same time

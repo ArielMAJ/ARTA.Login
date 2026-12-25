@@ -205,6 +205,10 @@ Optional. With [ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notificatio
 
 On Vercel, each new version updates the database by itself before its first request. Only in production and in the `dev` branch: the previews of other branches can share the database of production, so they never change it.
 
+### New accounts
+
+ARTA.Notifications also gets each new account, and emails who takes care of the platform as the backoffice says. The server of an app sends who the person is, encoded as in an address: `X-Person-IP`, `X-Person-Location` and `X-Person-Device` (the `User-Agent`). Without them, the email says that they aren't known. A new account never fails because of this.
+
 ## Testing
 
 Running automated tests, and then the ones that open the site in Chromium (`playwright install chromium`):

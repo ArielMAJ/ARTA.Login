@@ -15,7 +15,9 @@ from src.schemas.external import (
 )
 from src.services.auth import AuthService
 from src.services.external_service import ExternalService
+from src.services.signup_service import SignupService
 from src.utils.projects import CurrentProject
+from src.utils.visitors import CurrentVisitor
 
 router = APIRouter()
 CurrentUser = Annotated[User, Depends(AuthService.get_current_active_user)]
@@ -28,7 +30,10 @@ async def _enter(project, user: User) -> ExternalOpened:
 
 @router.post("/open")
 async def open_with(
-    project: CurrentProject, given: ExternalCode, authorization: str = Header("")
+    project: CurrentProject,
+    given: ExternalCode,
+    visitor: CurrentVisitor,
+    authorization: str = Header(""),
 ) -> ExternalOpened:
     """
     Logs in with the code that came back from the site of the ARTA account. With a login in
@@ -42,6 +47,8 @@ async def open_with(
         given.code, given.code_verifier, given.redirect_uri, current
     )
     if opened.user:
+        if current:
+            await SignupService.tell(project, opened.user, visitor)
         return await _enter(project, opened.user)
     return ExternalOpened(
         missing=opened.missing, ticket=opened.ticket, email=opened.email
@@ -49,15 +56,22 @@ async def open_with(
 
 
 @router.post("/create")
-async def create(project: CurrentProject, given: ExternalTicket) -> ExternalOpened:
-    return await _enter(project, await ExternalService(project).create(given.ticket))
+async def create(
+    project: CurrentProject, given: ExternalTicket, visitor: CurrentVisitor
+) -> ExternalOpened:
+    user = await ExternalService(project).create(given.ticket)
+    await SignupService.tell(project, user, visitor)
+    return await _enter(project, user)
 
 
 @router.post("/connect")
 async def connect(
-    project: CurrentProject, given: ExternalTicketAndPassword
+    project: CurrentProject,
+    given: ExternalTicketAndPassword,
+    visitor: CurrentVisitor,
 ) -> ExternalOpened:
     user = await ExternalService(project).connect(given.ticket, given.password.strip())
+    await SignupService.tell(project, user, visitor)
     return await _enter(project, user)
 
 
