@@ -32,4 +32,7 @@
 {% else %}
 <p>{{ t.no_apps }}</p>
 {% endif %}
+<p class="other">
+  {% if is_admin %}<a href="/admin">{{ t.admin }}</a> · {% endif %}<a href="/delete-account">{{ t.delete }}</a>
+</p>
 {% endblock %}

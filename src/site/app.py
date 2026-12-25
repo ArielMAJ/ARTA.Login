@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Request, Response, status
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi_async_sqlalchemy import SQLAlchemyMiddleware
 from loguru import logger
@@ -10,7 +11,7 @@ from src.configs.envs import Config
 from src.entrypoints import monitoring
 from src.middlewares.logger_middleware import LoggerMiddleware
 from src.middlewares.size_limit_middleware import SizeLimitMiddleware
-from src.site import openid
+from src.site import admin, openid
 from src.site.pages import FOLDER, HEADERS, render
 from src.site.routes import router
 from src.utils.rate_limits import SERVERS, SITE_REQUESTS, address_of
@@ -53,8 +54,14 @@ def get_site() -> FastAPI:
     site.mount("/static", StaticFiles(directory=FOLDER / "static"), name="static")
     site.include_router(monitoring.router)
     site.include_router(openid.router)
+    site.include_router(admin.router)
     site.include_router(router)
 
+    _explain_errors(site)
+    return site
+
+
+def _explain_errors(site: FastAPI) -> None:
     @site.exception_handler(HTTPException)
     async def show_error(request: Request, error: HTTPException) -> Response:
         if error.status_code in (
@@ -65,6 +72,10 @@ def get_site() -> FastAPI:
         problem = "unavailable" if error.status_code >= 500 else "origin"
         return render(request, "message", error.status_code, problem)
 
+    @site.exception_handler(admin.Locked)
+    async def ask_password(_: Request, __: admin.Locked) -> Response:
+        return RedirectResponse("/admin/unlock", 303)
+
     @site.exception_handler(RequestValidationError)
     async def show_wrong_form(request: Request, _: RequestValidationError) -> Response:
         return render(request, "message", 422, "origin")
@@ -74,8 +85,6 @@ def get_site() -> FastAPI:
         response = render(request, "message", 500, "unavailable")
         response.headers.update({**HEADERS, "Cache-Control": "no-store"})
         return response
-
-    return site
 
 
 async def _refuse(request: Request) -> Response | None:

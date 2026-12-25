@@ -293,19 +293,32 @@ async def test_only_apps_with_the_arta_login_show_up(browser, email):
             await db.session.execute(delete(App))
 
 
+def test_no_word_has_the_name_of_something_of_the_templates():
+    """`a.keys` shows a piece of Python, and not the word."""
+
+    def names(words):
+        if isinstance(words, dict):
+            return {*words, *(name for word in words.values() for name in names(word))}
+        if isinstance(words, list):
+            return {name for word in words for name in names(word)}
+        return set()
+
+    assert not names(WORDS["en"]) & set(dir({}))
+
+
+def shape(words):
+    """Which words there are, and what each one waits for."""
+    if isinstance(words, dict):
+        return {key: shape(value) for key, value in words.items()}
+    if isinstance(words, list):
+        return [shape(value) for value in words]
+    return bool(words), sorted(re.findall(r"{\w+}", words))
+
+
 def test_languages_have_the_same_words():
-    def keys(words):
-        return {
-            (key, *(value if isinstance(value, dict) else ()))
-            for key, value in words.items()
-        }
-
-    def slots(words):
-        return {k: re.findall(r"{\w+}", v) for k, v in words.items() if type(v) is str}
-
     assert set(WORDS) == {"en", "pt-BR", "es"}
     for words in WORDS.values():
-        assert keys(words) == keys(WORDS["en"]) and slots(words) == slots(WORDS["en"])
+        assert shape(words) == shape(WORDS["en"])
 
 
 def test_the_site_needs_its_address():

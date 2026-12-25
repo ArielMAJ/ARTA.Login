@@ -1,0 +1,80 @@
+{% extends "base.html" %}{% import "parts.html" as parts %}
+{% block title %}{{ app.name }}{% endblock %}
+{% block shape %}wide{% endblock %}
+{% block card %}
+<p class="up"><a href="/admin">← {{ t.admin }}</a></p>
+<h1>{{ app.name }}</h1>
+{{ parts.problem(error) }}
+{% if done == "saved" %}<p class="notice good" role="status">{{ a.saved }}</p>{% endif %}
+{% if new_key %}
+<div class="notice" role="status">
+  <p>{{ a.key_shown }}</p>
+  <code class="key">{{ new_key }}</code>
+</div>
+{% endif %}
+{% if not app.is_active %}<p class="notice bad">{{ a.off_text }}</p>{% endif %}
+
+<section>
+  <h2>{{ a.how }}</h2>
+  <form method="post" action="/admin/apps/{{ app.slug }}/methods">
+    {% for method in methods %}
+    <label class="check">
+      <input type="checkbox" name="methods" value="{{ method }}"{% if method in app.login_methods %} checked{% endif %}{% if method not in ready %} disabled{% endif %}>
+      <span>{{ a.methods[method] }}<small>{{ a.methods_text[method] if method in ready else a.soon }}</small></span>
+    </label>
+    {% endfor %}
+    {% if "arta" in app.login_methods and not app.redirect_uris %}<p class="notice">{{ a.no_redirects }}</p>{% endif %}
+    <button class="main">{{ a.save }}</button>
+  </form>
+</section>
+
+<section>
+  <h2>{{ a.details }}</h2>
+  <form method="post" action="/admin/apps/{{ app.slug }}/details">
+    <p class="hint">{{ a.id }}: <code>{{ app.slug }}</code></p>
+    {{ parts.line("name", a.name, given.name if given else app.name, required=true) }}
+    {{ parts.line("url", a.url, given.url if given else app.app_url, a.url_hint, required=true) }}
+    <div class="field">
+      <label for="redirects">{{ a.redirects }}</label>
+      <textarea id="redirects" name="redirects" rows="3" spellcheck="false" autocapitalize="none" aria-describedby="redirects-hint">{{ given.redirects if given else app.redirect_uris | join("\n") }}</textarea>
+      <p class="hint" id="redirects-hint">{{ a.redirects_hint }}</p>
+    </div>
+    {{ parts.line("login_url", a.login_url, given.login_url if given else (app.login_url or ""), a.login_url_hint) }}
+    <button class="main">{{ a.save }}</button>
+  </form>
+</section>
+
+<section>
+  <h2>{{ a.keys_title }}</h2>
+  <p>{{ a.keys_text }}</p>
+  <ul class="rows">
+    {% for key in keys %}
+    <li>
+      <span>{{ a.key_from.format(date=key.created_at.strftime("%Y-%m-%d %H:%M")) }}</span>
+      <form method="post" action="/admin/apps/{{ app.slug }}/keys/{{ key.id }}/remove"><button class="quiet"{% if keys | length == 1 %} disabled{% endif %}>{{ a.remove }}</button></form>
+    </li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="/admin/apps/{{ app.slug }}/keys"><button class="quiet">{{ a.add_key }}</button></form>
+</section>
+
+<section>
+  <h2>{{ a.state }}</h2>
+  <p>{{ a.on_text if app.is_active else a.off_text }}</p>
+  <form method="post" action="/admin/apps/{{ app.slug }}/active">
+    <input type="hidden" name="on" value="{{ 'no' if app.is_active else 'yes' }}">
+    <button class="quiet{% if app.is_active %} danger{% endif %}">{{ a.turn_off if app.is_active else a.turn_on }}</button>
+  </form>
+</section>
+
+<section>
+  <h2>{{ a.history }}</h2>
+  <ul class="rows">
+    {% for change in changes %}
+    <li><span>{{ a.changes[change.what] }}{% if change.detail %}: {{ change.detail }}{% endif %}<small>{{ change.created_at.strftime("%Y-%m-%d %H:%M") }} UTC · {{ people.get(change.user_id, a.someone) }}</small></span></li>
+    {% else %}
+    <li>{{ a.no_history }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

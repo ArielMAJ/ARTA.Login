@@ -7,6 +7,7 @@ from fastapi_async_sqlalchemy import db
 from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 
+from src.configs.envs import Config
 from src.configs.projects import LoginMethod
 from src.database.models.apps import App
 from src.database.models.users import User
@@ -21,12 +22,15 @@ from src.services.auth import AuthService
 from src.services.email_link_service import EmailLinkService
 from src.services.session_service import SessionService
 from src.services.user_service import UserService
+from src.site.admin import is_admin, page_of
 from src.site.openid import flow_for
 from src.site.pages import IS_SECURE, LANGUAGE_COOKIE, WORDS, language_of, render
 from src.site.session import ARTA, COOKIE, login_of
+from src.utils.auth_util import verify_password_of
 from src.utils.rate_limits import (
     CONFIRMATION,
     LOGIN,
+    PASSWORD,
     RESET,
     SITE_ACCOUNTS,
     SITE_TRIES,
@@ -78,7 +82,16 @@ async def apps_page(
         if LoginMethod.ARTA in app.login_methods
     ]
     apps.sort(key=lambda app: app.name.lower())
-    return render(request, "apps", status, problem, user=user, apps=apps, **values)
+    return render(
+        request,
+        "apps",
+        status,
+        problem,
+        user=user,
+        apps=apps,
+        is_admin=is_admin(user),
+        **values,
+    )
 
 
 async def enter(email: str, password: str, flow_id: str) -> Response:
@@ -179,6 +192,37 @@ async def log_out(request: Request, flow: Text = "") -> Response:
     return response
 
 
+@router.get("/privacy")
+async def show_privacy(request: Request) -> Response:
+    return render(request, "privacy", contact=Config.SITE_CONTACT)
+
+
+@router.get("/delete-account")
+async def show_delete(request: Request) -> Response:
+    """Its own address, as the stores of phone apps ask for a link to it."""
+    login = await login_of(request)
+    return render(request, "delete", user=login.user if login else None)
+
+
+@router.post("/delete-account")
+async def delete_account(request: Request, password: Text = "") -> Response:
+    login = await login_of(request)
+    if not login:
+        return go_to("/login")
+    try:
+        await PASSWORD.consume(str(login.user.id))
+        if not await verify_password_of(password.strip(), login.user.password):
+            return render(request, "delete", 401, "password_wrong", user=login.user)
+        await SessionService.end(ARTA, login.user.id, login.id)
+        await UserService(ARTA).delete_user(login.user.id)
+    except HTTPException as error:
+        problem, status = problem_of(error)
+        return render(request, "delete", status, problem, user=login.user)
+    response = render(request, "delete", done=True)
+    response.delete_cookie(COOKIE, path="/", secure=IS_SECURE)
+    return response
+
+
 @router.get("/forgot-password")
 async def show_forgot(request: Request, flow: str = "") -> Response:
     return render(request, "forgot", **await flow_for(request, flow))
@@ -270,8 +314,10 @@ async def choose_language(
     language: Text = "", page: Text = "/", flow: Text = ""
 ) -> Response:
     # From here, and never what was written, which could be the address of another site
-    pages = [route.path for route in router.routes if "GET" in route.methods]
-    response = go_to(next((path for path in pages if path == page), "/"), flow)
+    pages = ["/admin", "/admin/unlock"]
+    pages += [route.path for route in router.routes if "GET" in route.methods]
+    known = next((path for path in pages if path == page), None)
+    response = go_to(known or page_of(page) or "/", flow)
     chosen = next((tag for tag in WORDS if tag == language), None)
     if chosen:
         response.set_cookie(
