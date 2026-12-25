@@ -38,5 +38,13 @@ class NewPassword(PasswordRules, LinkToken):
     pass
 
 
+class ArtaLogin(BaseModel):
+    """Where the app sends the person, and who it says that it is."""
+
+    authorize_url: str
+    client_id: str
+
+
 class LoginMethodsOut(BaseModel):
     methods: list[LoginMethod]
+    arta: ArtaLogin | None = None

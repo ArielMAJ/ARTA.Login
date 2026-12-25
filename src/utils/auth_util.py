@@ -13,6 +13,8 @@ BCRYPT_BYTES = 72
 """It never looked at what comes after"""
 
 _hasher = PasswordHasher(time_cost=2, memory_cost=19 * 1024, parallelism=1)
+NO_PASSWORD = "none"
+"""Of who only logs in with an account of somewhere else. Nothing is right for it"""
 _NOBODY = _hasher.hash("the password of nobody")
 
 
@@ -38,10 +40,9 @@ async def verify_password_of(password: str, hashed_password: str | None) -> bool
     """
     if len(password) > MAX_PASSWORD_LENGTH:
         return False
-    right = await run_in_threadpool(
-        verify_password, password, hashed_password or _NOBODY
-    )
-    return right and hashed_password is not None
+    known = hashed_password if hashed_password != NO_PASSWORD else None
+    right = await run_in_threadpool(verify_password, password, known or _NOBODY)
+    return right and known is not None
 
 
 def needs_new_hash(hashed_password: str) -> bool:

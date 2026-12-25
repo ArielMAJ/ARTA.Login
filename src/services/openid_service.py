@@ -90,14 +90,14 @@ class Refused(Exception):
         self.status = status
 
 
-async def _ask(action: Callable[[Any], Any]) -> Any:
+async def ask(action: Callable[[Any], Any]) -> Any:
     try:
         return await redis_client.ask(action)
     except redis_client.RedisUnavailable:
         raise SessionsUnavailableException() from None
 
 
-def _place(kind: str, secret: str) -> str:
+def place(kind: str, secret: str) -> str:
     return f"login:{kind}:{sha256(secret.encode()).hexdigest()}"
 
 
@@ -119,14 +119,14 @@ class OpenIdService:
     async def start(flow: Flow) -> str:
         flow_id = secrets.token_urlsafe(24)
         text = flow.model_dump_json()
-        await _ask(lambda redis: redis.set(_place("flow", flow_id), text, FLOW_SECONDS))
+        await ask(lambda redis: redis.set(place("flow", flow_id), text, FLOW_SECONDS))
         return flow_id
 
     @staticmethod
     async def flow_of(flow_id: str) -> Flow | None:
         if not flow_id or len(flow_id) > 64:
             return None
-        text = await _ask(lambda redis: redis.get(_place("flow", flow_id)))
+        text = await ask(lambda redis: redis.get(place("flow", flow_id)))
         return Flow.model_validate_json(text) if text else None
 
     @staticmethod
@@ -145,7 +145,7 @@ class OpenIdService:
     @staticmethod
     async def finish(flow_id: str, flow: Flow, user: User, login_at: int) -> str:
         """Returns where the person goes, with the code. The flow ends, so it is only one."""
-        if not await _ask(lambda redis: redis.delete(_place("flow", flow_id))):
+        if not await ask(lambda redis: redis.delete(place("flow", flow_id))):
             raise Refused("invalid_request")
         code = secrets.token_urlsafe(32)
         text = json.dumps(
@@ -160,12 +160,12 @@ class OpenIdService:
                 "auth_time": login_at,
             }
         )
-        await _ask(lambda redis: redis.set(_place("code", code), text, CODE_SECONDS))
+        await ask(lambda redis: redis.set(place("code", code), text, CODE_SECONDS))
         return flow.answer(code=code)
 
     @staticmethod
     async def refuse(flow_id: str, flow: Flow, error: str) -> str:
-        await _ask(lambda redis: redis.delete(_place("flow", flow_id)))
+        await ask(lambda redis: redis.delete(place("flow", flow_id)))
         return flow.answer(error=error)
 
     @staticmethod
@@ -181,16 +181,16 @@ class OpenIdService:
         return app
 
     @staticmethod
-    async def exchange(
+    async def redeem(
         app: App, has_secret: bool, code: str, redirect_uri: str, verifier: str
-    ) -> dict[str, Any]:
-        used = _place("used", code)
-        text = await _ask(lambda redis: redis.getdel(_place("code", code)))
+    ) -> tuple[User, dict[str, Any]]:
+        """Who logged in, and what the app asked. The code doesn't work again."""
+        text = await ask(lambda redis: redis.getdel(place("code", code)))
         if not text:
             # Someone has the same code. What it opened stops working too
-            opened = await _ask(lambda redis: redis.getdel(used))
+            opened = await ask(lambda redis: redis.getdel(place("used", code)))
             if opened:
-                await _ask(lambda redis: redis.delete(opened))
+                await ask(lambda redis: redis.delete(opened))
             raise Refused("invalid_grant")
         asked = json.loads(text)
         challenge = urlsafe_b64encode(sha256(verifier.encode()).digest()).rstrip(b"=")
@@ -205,11 +205,20 @@ class OpenIdService:
         user = await OpenIdService._person(asked)
         if not user:
             raise Refused("invalid_grant")
+        return user, asked
+
+    @staticmethod
+    async def exchange(
+        app: App, has_secret: bool, code: str, redirect_uri: str, verifier: str
+    ) -> dict[str, Any]:
+        user, asked = await OpenIdService.redeem(
+            app, has_secret, code, redirect_uri, verifier
+        )
         token = secrets.token_urlsafe(32)
-        place = _place("access", token)
+        opened = place("access", token)
         kept = json.dumps({key: asked[key] for key in ("user", "version", "scopes")})
-        await _ask(lambda redis: redis.set(place, kept, TOKEN_SECONDS))
-        await _ask(lambda redis: redis.set(used, place, TOKEN_SECONDS))
+        await ask(lambda redis: redis.set(opened, kept, TOKEN_SECONDS))
+        await ask(lambda redis: redis.set(place("used", code), opened, TOKEN_SECONDS))
         now = int(time.time())
         claims = {
             "iss": Config.SITE_URL,
@@ -231,7 +240,7 @@ class OpenIdService:
 
     @staticmethod
     async def person_of(token: str) -> dict[str, Any]:
-        text = await _ask(lambda redis: redis.get(_place("access", token)))
+        text = await ask(lambda redis: redis.get(place("access", token)))
         user = await OpenIdService._person(json.loads(text)) if text else None
         if not user:
             raise Refused("invalid_token", 401)

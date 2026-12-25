@@ -3,9 +3,12 @@ from typing import Annotated, List, Union
 from fastapi import APIRouter, Depends, Query
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
+from src.configs.envs import Config
+from src.configs.projects import LoginMethod
 from src.database.models.users import User
 from src.exceptions.http_exceptions import CredentialsException
 from src.schemas.auth import (
+    ArtaLogin,
     EmailIn,
     LinkToken,
     LoginMethodsOut,
@@ -46,10 +49,16 @@ async def login_for_access_token(
     return Token(access_token=access_token, token_type="bearer", expires_at=expires_at)
 
 
-@router.get("/methods", response_model=LoginMethodsOut)
+@router.get(
+    "/methods", response_model=LoginMethodsOut, response_model_exclude_none=True
+)
 async def get_login_methods(project: CurrentProject) -> LoginMethodsOut:
     """The types of login that the app shows, as an admin can change them."""
-    return LoginMethodsOut(methods=project.login_methods)
+    site = Config.ARTA_SITE_URL
+    if not (site and project.app_id and LoginMethod.ARTA in project.login_methods):
+        return LoginMethodsOut(methods=project.login_methods)
+    arta = ArtaLogin(authorize_url=f"{site}/oauth/authorize", client_id=project.id)
+    return LoginMethodsOut(methods=project.login_methods, arta=arta)
 
 
 @router.post("/logout", status_code=204)
