@@ -103,14 +103,14 @@ class Config:
     """Address of the pages of the ARTA account. With it, only they run, without the API"""
     ARTA_SITE_URL: str = os.getenv("ARTA_SITE_URL", "").rstrip("/")
     """In the API: where the site of the ARTA account is, for the apps that accept it"""
-    SITE_ADMINS: frozenset[str] = frozenset(
-        email.strip().lower()
-        for email in os.getenv("SITE_ADMINS", "").split(",")
-        if email.strip()
-    )
-    """Emails of the ARTA accounts that manage the apps in the site"""
     SITE_CONTACT: str = os.getenv("SITE_CONTACT", "").strip()
     """Email that answers for the data of people, in the page about privacy"""
+    ADMIN_KEYS_SHA256: tuple[str, ...] = tuple(
+        key.strip().lower()
+        for key in os.getenv("ADMIN_KEYS_SHA256", "").split(",")
+        if key.strip()
+    )
+    """Of the keys of the backoffice, which changes every app. Never the keys"""
     PROJECTS: tuple[Project, ...] = read_projects(os.getenv("PROJECTS", ""))
 
 

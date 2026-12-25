@@ -98,6 +98,10 @@ python -m src.manage_apps list
 
 To choose the key before, `make project-key` makes one with its SHA-256, and `add` takes only that: `--key-sha256 ...`.
 
+### From the backoffice
+
+[ARTA.Backoffice](https://github.com/ArielMAJ/ARTA.Backoffice.WEB) creates and changes the apps too, by `/projects`. It has a key that no app has, and here there is only its SHA-256, in `ADMIN_KEYS_SHA256`. Without it, nobody gets in there. Whoever has that key changes every app, so only the server of the backoffice does.
+
 ## The site of the ARTA account
 
 The accounts that are of no app are ARTA accounts. Their pages are in `src/site`: sign up, log in, confirm the email, choose a new password, and the apps that accept the account. In English, Portuguese and Spanish, light and dark.
@@ -113,12 +117,6 @@ SITE_URL=http://localhost:3000 make run
 - `/delete-account` deletes the account at once, with the password. The apps keep what they have.
 - `SITE_URL` is also where the links of its emails go, so ARTA.Notifications has to accept that address.
 - The login is in a cookie that scripts can't read, and only forms of the site itself are accepted.
-
-### The panel
-
-The site has a panel to manage the apps, in `/admin`: create one, choose its types of login, change its addresses and keys, turn it off, and see who changed what. `SITE_ADMINS` has the emails of who can use it, separated by commas. They need an ARTA account with that email confirmed, and write the password again before entering. Everyone else sees a page that doesn't exist.
-
-The first app isn't created there, since from it on every server needs a key: use the command.
 
 ### Continue with ARTA
 

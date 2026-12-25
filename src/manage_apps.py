@@ -1,5 +1,5 @@
 """
-Registers the apps, until there is a panel. It uses the database of the settings:
+Registers the apps, when the backoffice can't. It uses the database of the settings:
 
     python -m src.manage_apps add edgesimpy "EdgeSimPy.Web" https://app.example.com password
     python -m src.manage_apps methods edgesimpy password google
