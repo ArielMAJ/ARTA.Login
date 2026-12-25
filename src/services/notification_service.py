@@ -46,6 +46,7 @@ class NotificationService:
         name: str,
         page: str,
         expires_in_minutes: int | None,
+        language: str | None,
     ) -> None:
         """
         Fails if the email wasn't sent. Its link opens a page of the app of the project,
@@ -62,6 +63,8 @@ class NotificationService:
             "expires_in_minutes": expires_in_minutes,
             "idempotency_key": str(uuid4()),
         }
+        if language:
+            body["language"] = language
         headers = {"API-KEY": settings.api_key}
         if Config.NOTIFICATIONS.BYPASS_SECRET:
             headers["x-vercel-protection-bypass"] = Config.NOTIFICATIONS.BYPASS_SECRET

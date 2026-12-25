@@ -7,10 +7,18 @@ from src.exceptions.http_exceptions import (
     InvalidPermissionLevelException,
     WrongPasswordException,
 )
-from src.schemas.user import PasswordConfirmation, UserOut, UserRegister, UserUpdate
+from src.schemas.user import (
+    EmailsIn,
+    LanguagesOut,
+    PasswordConfirmation,
+    UserOut,
+    UserRegister,
+    UserUpdate,
+)
 from src.services.auth import AuthService
 from src.services.user_service import UserService
 from src.utils.auth_util import verify_password_of
+from src.utils.languages import CurrentLanguage
 from src.utils.projects import CurrentProject
 from src.utils.rate_limits import PASSWORD, REGISTER
 
@@ -42,13 +50,24 @@ async def get_users(
 @router.get("/me", response_model=UserOut)
 async def read_user_me(
     current_user: Annotated[User, Depends(AuthService.get_current_active_user)],
+    language: CurrentLanguage,
 ):
     """
-    Retrieve the currently authenticated user by Bearer token.
+    Retrieve the currently authenticated user by Bearer token. With `Accept-Language`,
+    also keeps the language for the emails of this person.
     """
     if not current_user.can_read_own:
         raise InvalidPermissionLevelException()
+    await UserService().remember_language(current_user, language)
     return current_user
+
+
+@router.post("/languages", response_model=LanguagesOut)
+async def get_languages(
+    _: Annotated[User, Depends(AuthService.get_current_active_user)], people: EmailsIn
+):
+    """To write to each person in their language. Only with a login."""
+    return LanguagesOut(languages=await UserService().languages_of(people.emails))
 
 
 @router.get("/{user_id}", response_model=UserOut)
@@ -76,7 +95,9 @@ async def get_user(
     "/register",
     response_model=UserOut,
 )
-async def create_default_user(project: CurrentProject, user: UserRegister):
+async def create_default_user(
+    project: CurrentProject, user: UserRegister, language: CurrentLanguage
+):
     """
     Create a new default user.
 
@@ -87,7 +108,7 @@ async def create_default_user(project: CurrentProject, user: UserRegister):
         User: The created User object.
     """
     await REGISTER.consume(project.id)
-    return await UserService().create_default_user(project, user)
+    return await UserService().create_default_user(project, user, language)
 
 
 @router.put("/{user_id}", response_model=None)

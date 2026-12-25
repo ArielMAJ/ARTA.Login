@@ -36,11 +36,13 @@ or a quick answer would say that the account doesn't exist.
 
 class EmailLinkService:
     @classmethod
-    async def send_confirmation(cls, project: Project, user: User) -> None:
+    async def send_confirmation(
+        cls, project: Project, user: User, language: str | None = None
+    ) -> None:
         cls._require_emails(project)
         if user.is_email_confirmed:
             return
-        await cls._send_link(project, user, "confirm")
+        await cls._send_link(project, user, "confirm", language)
 
     @classmethod
     async def confirm(cls, token: str) -> None:
@@ -50,26 +52,35 @@ class EmailLinkService:
         )
 
     @classmethod
-    async def request_reset(cls, project: Project, email: str) -> None:
+    async def request_reset(
+        cls, project: Project, email: str, language: str | None = None
+    ) -> None:
         """Ends the same way whether or not there is an account."""
         cls._require_emails(project)
         started = time.monotonic()
         user = await User.get_by_email(email)
         if user and user.can_enter:
             try:
-                await cls._send_link(project, user, "reset")
+                await cls._send_link(project, user, "reset", language)
             except EmailNotSentException:
                 pass  # Already in the log. Saying it would show that the account exists
         await asyncio.sleep(max(0, ANSWER_AFTER_SECONDS - (time.monotonic() - started)))
 
     @classmethod
-    async def reset(cls, project: Project, token: str, password: str) -> None:
+    async def reset(
+        cls,
+        project: Project,
+        token: str,
+        password: str,
+        language: str | None = None,
+    ) -> None:
         """Changes the password and logs out everywhere."""
         user_id = await cls._use(token, "reset")
         user = await User.get_by_id(user_id)
         if not user.can_enter:
             raise InvalidLinkException()
         email, name = user.email, user.name
+        language = language or user.language
         await db.session.execute(
             update(User)
             .where(User.id == user_id)
@@ -92,6 +103,7 @@ class EmailLinkService:
                 name,
                 "forgot-password",
                 None,
+                language,
             )
         except EmailNotSentException:
             pass  # The password was changed anyway
@@ -103,12 +115,16 @@ class EmailLinkService:
         )
 
     @classmethod
-    async def _send_link(cls, project: Project, user: User, purpose: Purpose) -> None:
+    async def _send_link(
+        cls, project: Project, user: User, purpose: Purpose, language: str | None
+    ) -> None:
+        """In the language that is on now, or in the last one that the person used."""
         template, page, minutes = {
             "confirm": ("confirm-email", "confirm-email", CONFIRM_MINUTES),
             "reset": ("reset-password", "reset-password", RESET_MINUTES),
         }[purpose]
         email, name, user_id = user.email, user.name, user.id
+        language = language or user.language
         token = secrets.token_urlsafe(32)
         now = datetime.now(timezone.utc)
         values = {
@@ -128,7 +144,13 @@ class EmailLinkService:
         await db.session.commit()
         # After the "#", which browsers never send to a server, so it isn't in any log
         await NotificationService.send(
-            project, template, email, name, f"{page}#token={token}", minutes
+            project,
+            template,
+            email,
+            name,
+            f"{page}#token={token}",
+            minutes,
+            language,
         )
         logger.info(f"Email {template} sent to user {user_id}")
 

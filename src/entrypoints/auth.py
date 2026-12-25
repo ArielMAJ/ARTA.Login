@@ -10,6 +10,7 @@ from src.services.auth import AuthService, Login
 from src.services.email_link_service import EmailLinkService
 from src.services.session_service import SessionService
 from src.utils.enums import UserPermissionsEnum
+from src.utils.languages import CurrentLanguage
 from src.utils.projects import CurrentProject
 from src.utils.rate_limits import CONFIRMATION, LOGIN, RESET
 
@@ -69,10 +70,11 @@ async def verify_token(
 async def send_email_confirmation(
     project: CurrentProject,
     user: Annotated[User, Depends(AuthService.get_current_active_user)],
+    language: CurrentLanguage,
 ) -> None:
     """Sends another link to confirm the email. The previous one stops working."""
     await CONFIRMATION.consume(str(user.id))
-    await EmailLinkService.send_confirmation(project, user)
+    await EmailLinkService.send_confirmation(project, user, language)
 
 
 @router.post("/email-confirmation/confirm", status_code=204)
@@ -81,16 +83,20 @@ async def confirm_email(link: LinkToken) -> None:
 
 
 @router.post("/password-reset", status_code=204)
-async def request_password_reset(project: CurrentProject, request: EmailIn) -> None:
+async def request_password_reset(
+    project: CurrentProject, request: EmailIn, language: CurrentLanguage
+) -> None:
     """
     Sends a link to choose a new password. The answer is the same whether or not there
     is an account with this email.
     """
     await RESET.consume(request.email)
-    await EmailLinkService.request_reset(project, request.email)
+    await EmailLinkService.request_reset(project, request.email, language)
 
 
 @router.post("/password-reset/confirm", status_code=204)
-async def reset_password(project: CurrentProject, new: NewPassword) -> None:
+async def reset_password(
+    project: CurrentProject, new: NewPassword, language: CurrentLanguage
+) -> None:
     """Changes the password and ends every session."""
-    await EmailLinkService.reset(project, new.token, new.password)
+    await EmailLinkService.reset(project, new.token, new.password, language)
