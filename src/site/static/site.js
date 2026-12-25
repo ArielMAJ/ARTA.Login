@@ -92,15 +92,26 @@
         return null;
       }
     };
-    const arrived = new URLSearchParams(location.hash.slice(1)).get("token");
+    const hash = new URLSearchParams(location.hash.slice(1));
+    const arrived = hash.get("token");
     if (arrived) {
-      stored((storage) => storage.setItem(place, arrived));
+      stored((storage) => {
+        storage.setItem(place, arrived);
+        storage.setItem(`${place}:flow`, hash.get("flow") || "");
+      });
       history.replaceState(null, "", location.pathname);
     }
     token.value = token.value || arrived || stored((storage) => storage.getItem(place)) || "";
+    // The app that the person was logging in to
+    const flow = $("flow");
+    flow.value =
+      flow.value || hash.get("flow") || stored((storage) => storage.getItem(`${place}:flow`)) || "";
     $("no-token").hidden = Boolean(token.value);
     token.form.querySelector("button.main").disabled = !token.value;
-    token.form.addEventListener("submit", () => stored((storage) => storage.removeItem(place)));
+    token.form.addEventListener("submit", () => stored((storage) => {
+      storage.removeItem(place);
+      storage.removeItem(`${place}:flow`);
+    }));
   }
 
   // One press sends a form once

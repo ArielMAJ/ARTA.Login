@@ -45,6 +45,13 @@
   "automatic": "Same mode as the device",
   "another_link": "Ask for another link",
   "problem_title": "Something went wrong",
+  "going_to": "to continue to {app}",
+  "continue_to": "Continue to {app}",
+  "consent_text": "{app} will receive your name and your email. It never sees your password.",
+  "cancel": "Cancel",
+  "other_account": "Use another account",
+  "confirm_first": "Open the link that we sent to {email}. Then you continue to {app}.",
+  "confirmed_already": "I confirmed it",
   "errors": {
     "credentials": "The email or the password is wrong.",
     "taken": "There is already an account with this email. Log in, or choose a new password.",
@@ -54,6 +61,8 @@
     "link": "This link was already used or is too old. Ask for another one.",
     "too_many": "Too many tries. Wait a little and try again.",
     "unavailable": "Something isn't working on our side. Try again soon.",
-    "origin": "This form expired. Try again."
+    "origin": "This form expired. Try again.",
+    "app": "This app isn't set up right to use the ARTA account. Tell who takes care of it.",
+    "flow": "This login took too long or was already used. Go back to the app and try again."
   }
 }

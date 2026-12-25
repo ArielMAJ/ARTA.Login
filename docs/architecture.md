@@ -92,6 +92,32 @@ sequenceDiagram
 
 Checking and renewing is one operation in Redis, so what ended doesn't come back. Without Redis nobody gets in (503).
 
+### With the ARTA account, in another app
+
+```mermaid
+sequenceDiagram
+    actor Person
+    participant App as Server of the app
+    participant Site as Site of the ARTA account
+    participant Redis
+    Person->>App: Continue with ARTA
+    App-->>Person: go to the site, with a challenge
+    Person->>Site: /oauth/authorize
+    Site->>Redis: which app is waiting, and where the answer goes
+    opt what is missing
+        Site-->>Person: log in, confirm the email, agree
+    end
+    Site->>Redis: a code that works once, for 1 minute
+    Site-->>Person: go back to the app, with the code
+    Person->>App: the code
+    App->>Site: /oauth/token, with the code, its secret and what solves the challenge
+    Site->>Redis: take the code
+    Site-->>App: who the person is, signed
+```
+
+A code used twice means that someone else has it, so what it opened stops working. Another browser can't go on with a login
+that it didn't begin: it goes to the app, which begins again.
+
 ## 4. Data
 
 ```mermaid
@@ -100,11 +126,19 @@ erDiagram
     apps |o--o{ users : "are only of"
     apps ||--o{ app_keys : has
     users ||--o{ email_tokens : has
+    users ||--o{ consents : gave
+    apps ||--o{ consents : received
+    signing_keys
 ```
 
 | Name in Redis | What it is |
 | --- | --- |
 | `login:session:{project}:{account}` | Id of the login that works. When the project allows many, the id is also in the name |
+| `login:flow:{hash}` | An app that waits for a person who is logging in, for 24 hours |
+| `login:code:{hash}`, `login:used:{hash}` | What a code is worth, for 1 minute, and what it opened |
+| `login:access:{hash}` | Lets an app ask who the person is, for 10 minutes |
+
+`signing_keys` has the private keys encrypted with a key that comes from `SECRET_KEY`. If it changes, new ones are made.
 
 The links of the emails are kept as hashes, so nobody can use them by reading the database.
 

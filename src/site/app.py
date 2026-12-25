@@ -10,9 +10,15 @@ from src.configs.envs import Config
 from src.entrypoints import monitoring
 from src.middlewares.logger_middleware import LoggerMiddleware
 from src.middlewares.size_limit_middleware import SizeLimitMiddleware
+from src.site import openid
 from src.site.pages import FOLDER, HEADERS, render
 from src.site.routes import router
-from src.utils.rate_limits import SITE_REQUESTS, address_of
+from src.utils.rate_limits import SERVERS, SITE_REQUESTS, address_of
+
+
+PUBLIC = {"/.well-known/openid-configuration", "/oauth/keys"}
+FOR_SERVERS = {*PUBLIC, "/oauth/token", "/oauth/userinfo"}
+"""Without cookies, so a form of another site can't do anything there"""
 
 
 def get_site() -> FastAPI:
@@ -22,13 +28,18 @@ def get_site() -> FastAPI:
 
     @site.middleware("http")
     async def protect(request: Request, call_next) -> Response:
-        is_static = request.url.path.startswith("/static/")
+        path = request.url.path
+        is_static = path.startswith("/static/")
         response = await _refuse(request) if not is_static else None
         response = response or await call_next(request)
-        response.headers.update(HEADERS)
-        response.headers["Cache-Control"] = (
-            "public, max-age=3600" if is_static else "no-store"
-        )
+        for name, value in HEADERS.items():
+            response.headers.setdefault(name, value)
+        cache = "no-store"
+        if is_static:
+            cache = "public, max-age=3600"
+        elif path in PUBLIC and response.status_code == 200:
+            cache = "public, max-age=300"
+        response.headers["Cache-Control"] = cache
         return response
 
     site.add_middleware(
@@ -41,6 +52,7 @@ def get_site() -> FastAPI:
     site.add_middleware(SizeLimitMiddleware)
     site.mount("/static", StaticFiles(directory=FOLDER / "static"), name="static")
     site.include_router(monitoring.router)
+    site.include_router(openid.router)
     site.include_router(router)
 
     @site.exception_handler(HTTPException)
@@ -68,6 +80,12 @@ def get_site() -> FastAPI:
 
 async def _refuse(request: Request) -> Response | None:
     """Too many requests, and forms that another site sends in the name of the person."""
+    if request.url.path in FOR_SERVERS:
+        try:
+            await SERVERS.consume(address_of(request))
+        except HTTPException as error:
+            return Response(status_code=429, headers=error.headers)
+        return None
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         if request.headers.get("origin") != Config.SITE_URL:
             return render(request, "message", 403, "origin")
