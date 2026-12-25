@@ -269,12 +269,14 @@ async def send_confirmation(request: Request, flow: Text = "") -> Response:
 async def choose_language(
     language: Text = "", page: Text = "/", flow: Text = ""
 ) -> Response:
-    known = {route.path for route in router.routes if "GET" in route.methods}
-    response = go_to(page if page in known else "/", flow)
-    if language in WORDS:
+    # From here, and never what was written, which could be the address of another site
+    pages = [route.path for route in router.routes if "GET" in route.methods]
+    response = go_to(next((path for path in pages if path == page), "/"), flow)
+    chosen = next((tag for tag in WORDS if tag == language), None)
+    if chosen:
         response.set_cookie(
             LANGUAGE_COOKIE,
-            language,
+            chosen,
             max_age=YEAR,
             secure=IS_SECURE,
             httponly=True,

@@ -14,5 +14,5 @@
   {{ parts.password(t, t.password, true) }}
   <button class="main">{{ t.signup }}</button>
 </form>
-<p class="other">{{ t.has_account }} <a href="{{ parts.with_flow('/login', flow_id) }}">{{ t.login }}</a></p>
+<p class="other">{{ t.has_account }} <a href="/login{{ parts.and_flow(flow_id) }}">{{ t.login }}</a></p>
 {% endblock %}

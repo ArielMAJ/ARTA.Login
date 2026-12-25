@@ -33,7 +33,7 @@ from tests.e2e.site.test_site import (
     sign_up,
 )
 
-__all__ = ["browser", "email", "open_browser", "outbox"]
+__all__ = ["browser", "email", "open_browser", "outbox", "pytestmark"]
 pytestmark = pytest.mark.anyio
 BACK = "https://one.test/login/arta"
 PHONE = "test.one.app:/login"
@@ -405,7 +405,8 @@ async def test_a_wrong_login_keeps_the_app(apps, browser, email):
     form = {"email": email, "password": NEW_PASSWORD, "flow": flow}
     wrong = await browser.post("/login", data=form)
     assert wrong.status_code == 401 and flow_in(wrong.text) == flow
-    assert "https://one.test" in wrong.headers["content-security-policy"]
+    policy = wrong.headers["content-security-policy"].split("; ")
+    assert "form-action 'self' https://one.test" in policy
 
 
 async def test_old_logins_of_an_app_begin_again(apps, person, monkeypatch):

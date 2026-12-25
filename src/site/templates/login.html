@@ -9,8 +9,8 @@
   {{ parts.flow_field(flow_id) }}
   {{ parts.email(t, email, not email) }}
   {{ parts.password(t, t.password) }}
-  <p class="beside"><a href="{{ parts.with_flow('/forgot-password', flow_id) }}">{{ t.forgot }}</a></p>
+  <p class="beside"><a href="/forgot-password{{ parts.and_flow(flow_id) }}">{{ t.forgot }}</a></p>
   <button class="main">{{ t.login }}</button>
 </form>
-<p class="other">{{ t.no_account }} <a href="{{ parts.with_flow('/signup', flow_id) }}">{{ t.signup }}</a></p>
+<p class="other">{{ t.no_account }} <a href="/signup{{ parts.and_flow(flow_id) }}">{{ t.signup }}</a></p>
 {% endblock %}

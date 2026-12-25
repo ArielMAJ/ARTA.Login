@@ -18,7 +18,7 @@
 {% endif %}
 {% endmacro %}
 
-{% macro with_flow(path, flow_id) %}{{ path }}{% if flow_id %}?flow={{ flow_id | urlencode }}{% endif %}{% endmacro %}
+{% macro and_flow(flow_id) %}{% if flow_id %}?flow={{ flow_id | urlencode }}{% endif %}{% endmacro %}
 
 {% macro email(t, value="", autofocus=false) %}
 <div class="field">

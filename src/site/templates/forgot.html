@@ -14,5 +14,5 @@
   <button class="main">{{ t.send_link }}</button>
 </form>
 {% endif %}
-<p class="other"><a href="{{ parts.with_flow('/login', flow_id) }}">{{ t.back }}</a></p>
+<p class="other"><a href="/login{{ parts.and_flow(flow_id) }}">{{ t.back }}</a></p>
 {% endblock %}
