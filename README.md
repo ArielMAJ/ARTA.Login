@@ -96,6 +96,14 @@ python -m src.manage_apps list
 - The types are `password`, `arta`, `google`, `github` and `apple`. Only `password` works for now. The app asks which ones to show in `GET /auth/methods`.
 - **From the first app on, every request needs a key**, so give it to the server that already uses this one before anything else. `--take-accounts` makes the accounts from before belong to the first app, with the same ids. People have to log in again.
 
+Where commands can't reach the database, `FIRST_APP` registers the first app when the service starts, with the accounts from before. It only has the SHA-256 of the key, so it isn't a secret. `make project-key` makes both. Give the key to the server of the app first:
+
+```json
+{"slug": "my-app", "name": "My App", "app_url": "https://my-app.example.com", "login_methods": ["password"], "key_sha256": "..."}
+```
+
+It does nothing when there is already an app, and can be taken out after.
+
 ## The site of the ARTA account
 
 The accounts that are of no app are ARTA accounts. Their pages are in `src/site`: sign up, log in, confirm the email, choose a new password, and the apps that accept the account. In English, Portuguese and Spanish, light and dark.

@@ -3,6 +3,8 @@ import secrets
 from urllib.parse import urlsplit
 
 from fastapi_async_sqlalchemy import db
+from loguru import logger
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import exists, func, select, update
 
 from src.configs.projects import LoginMethod, Project, find_project, hash_key
@@ -13,6 +15,18 @@ METHODS = tuple(LoginMethod)
 RESERVED = {"default", "arta"}
 """Of the logins that are of no app"""
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
+
+
+class FirstApp(BaseModel):
+    """In the settings, with the hash of its key, so that nothing there is a secret."""
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    slug: str
+    name: str
+    app_url: str
+    login_methods: list[str]
+    key_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
 class AppService:
@@ -41,8 +55,12 @@ class AppService:
         app_url: str,
         methods: list[str],
         take_accounts: bool = False,
+        key_hash: str | None = None,
     ) -> tuple[App, str]:
-        """Returns its key too, which can't be seen again."""
+        """
+        Returns its key too, which can't be seen again. It is empty when whoever registers
+        made the key, and only its hash came here.
+        """
         if not re.fullmatch(r"[a-z0-9-]{1,40}", slug) or slug in RESERVED:
             raise ValueError("The id has only lowercase letters, digits and hyphens")
         if not 1 <= len(name.strip()) <= 60:
@@ -57,7 +75,36 @@ class AppService:
         )
         if take_accounts:
             await AppService._take_accounts(app)
+        if key_hash:
+            await AppKey.new(app_id=app.id, key_hash=key_hash)
+            return app, ""
         return app, await AppService.new_key(app)
+
+    @staticmethod
+    async def register_first(settings: str) -> None:
+        """
+        Once, with the accounts from before. If it can't, everything stays as it was, so
+        that people can still log in.
+        """
+        if not settings.strip():
+            return
+        try:
+            async with db(commit_on_exit=True):
+                if await AppService._has_any():
+                    return
+                first = FirstApp.model_validate_json(settings)
+                await AppService.register(
+                    first.slug,
+                    first.name,
+                    first.app_url,
+                    first.login_methods,
+                    take_accounts=True,
+                    key_hash=first.key_sha256,
+                )
+            logger.info(f"First app registered: {first.slug}")
+        except Exception as error:
+            # Also when another instance did it at the same time
+            logger.error(f"First app not registered: {type(error).__name__}")
 
     @staticmethod
     async def _take_accounts(app: App) -> None:
