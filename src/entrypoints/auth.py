@@ -18,7 +18,7 @@ from src.services.email_link_service import EmailLinkService
 from src.services.session_service import SessionService
 from src.utils.enums import UserPermissionsEnum
 from src.utils.languages import CurrentLanguage
-from src.utils.projects import CurrentProject, PasswordProject
+from src.utils.projects import CurrentProject, OwnLoginProject
 from src.utils.rate_limits import CONFIRMATION, LOGIN, RESET
 
 router = APIRouter()
@@ -30,7 +30,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
 
 @router.post("/token", response_model=Token)
 async def login_for_access_token(
-    project: PasswordProject,
+    project: OwnLoginProject,
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
 ) -> Token:
     username = form_data.username.strip().lower()
@@ -97,7 +97,7 @@ async def confirm_email(project: CurrentProject, link: LinkToken) -> None:
 
 @router.post("/password-reset", status_code=204)
 async def request_password_reset(
-    project: PasswordProject, request: EmailIn, language: CurrentLanguage
+    project: OwnLoginProject, request: EmailIn, language: CurrentLanguage
 ) -> None:
     """
     Sends a link to choose a new password. The answer is the same whether or not there
@@ -109,7 +109,7 @@ async def request_password_reset(
 
 @router.post("/password-reset/confirm", status_code=204)
 async def reset_password(
-    project: PasswordProject, new: NewPassword, language: CurrentLanguage
+    project: OwnLoginProject, new: NewPassword, language: CurrentLanguage
 ) -> None:
     """Changes the password and ends every session."""
     await EmailLinkService.reset(project, new.token, new.password, language)

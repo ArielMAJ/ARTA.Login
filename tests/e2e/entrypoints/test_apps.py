@@ -15,7 +15,7 @@ from src.services.app_service import AppService
 from src.utils.enums import UserTypeEnum
 from tests.e2e.entrypoints.test_email_links import PASSWORD, outbox
 
-__all__ = ["outbox"]
+__all__ = ["outbox", "pytestmark"]
 pytestmark = pytest.mark.anyio
 NEW_PASSWORD = "another-Pass-77"
 

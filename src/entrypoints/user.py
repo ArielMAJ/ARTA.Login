@@ -19,7 +19,7 @@ from src.services.auth import AuthService
 from src.services.user_service import UserService
 from src.utils.auth_util import verify_password_of
 from src.utils.languages import CurrentLanguage
-from src.utils.projects import CurrentProject, PasswordProject
+from src.utils.projects import CurrentProject, OwnLoginProject
 from src.utils.rate_limits import PASSWORD, REGISTER
 
 router = APIRouter()
@@ -103,7 +103,7 @@ async def get_user(
     response_model=UserOut,
 )
 async def create_default_user(
-    project: PasswordProject, user: UserRegister, language: CurrentLanguage
+    project: OwnLoginProject, user: UserRegister, language: CurrentLanguage
 ):
     """
     Create a new default user.

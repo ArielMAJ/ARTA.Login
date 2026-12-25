@@ -30,11 +30,11 @@ of the database has accounts of its own, and the ones of the settings share thei
 """
 
 
-async def password_dependency(project: CurrentProject) -> Project:
+async def own_login_dependency(project: CurrentProject) -> Project:
     if LoginMethod.PASSWORD not in project.login_methods:
         raise MethodNotAllowedException()
     return project
 
 
-PasswordProject = Annotated[Project, Depends(password_dependency)]
+OwnLoginProject = Annotated[Project, Depends(own_login_dependency)]
 """One where people can have an email and a password"""
