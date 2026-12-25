@@ -44,7 +44,7 @@ def get_app() -> FastAPI:
     # The documentation is only for development.
     _app = FastAPI(
         openapi_url="/openapi.json" if Config.ENABLE_DOCS else None,
-        title="fastapi-backend-template",
+        title="ARTA.Login",
         description="FastAPI backend template.",
         lifespan=lifespan,
         # default_response_class=JSONResponse,
