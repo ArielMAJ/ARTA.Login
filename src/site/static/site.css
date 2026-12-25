@@ -170,6 +170,29 @@ form.other { margin-bottom: 0; }
 .initial { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-size: 20px; font-weight: 700; }
 .app { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .open { color: var(--accent); font-weight: 600; }
+h2 { margin: 28px 0 8px; font-size: 18px; line-height: 1.3; }
+section { border-top: 1px solid var(--soft-line); margin-top: 28px; }
+main > section { border-top: 0; margin-top: 0; }
+section.card { border: 1px solid var(--soft-line); }
+.text { overflow-wrap: anywhere; }
+.text li, .points li { margin-bottom: 6px; }
+.text ul, .points { margin: 0 0 16px; padding-left: 22px; }
+.card .up { margin: -8px 0 8px; }
+form > .hint:first-child { margin: 0 0 14px !important; }
+.up a { display: inline-block; padding: 8px 0; }
+.legal { margin: -8px 0 0; text-align: center; font-size: 14px; }
+.legal a { display: inline-block; padding: 10px; color: var(--muted); }
+small { display: block; color: var(--muted); font-size: 14px; font-weight: 400; }
+textarea { width: 100%; padding: 12px 14px; font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 12px; resize: vertical; }
+.check { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; margin-bottom: 10px; font-weight: 600; cursor: pointer; }
+.check input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--accent); }
+.rows { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
+.rows li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--soft-line); overflow-wrap: anywhere; }
+.rows form { flex: none; }
+code { font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.key { display: block; user-select: all; }
+.main.danger:not(main) { background: var(--bad); color: var(--surface); }
+.quiet.danger { border-color: var(--bad); color: var(--bad); }
 footer { display: flex; justify-content: center; align-items: center; gap: 12px; }
 .languages { position: relative; }
 .languages summary, .languages button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; cursor: pointer; border-radius: 12px; }

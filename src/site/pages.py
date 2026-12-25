@@ -78,6 +78,8 @@ def render(
         f"{page}.html",
         {
             "t": words,
+            "a": words["panel"],
+            "p": words["privacy_page"],
             "language": language,
             "languages": {tag: WORDS[tag]["language"] for tag in WORDS},
             "error": words["errors"].get(error),

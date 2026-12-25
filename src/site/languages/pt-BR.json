@@ -52,6 +52,142 @@
   "other_account": "Usar outra conta",
   "confirm_first": "Abra o link que enviamos para {email}. Depois você continua para {app}.",
   "confirmed_already": "Já confirmei",
+  "privacy": "Privacidade",
+  "signup_privacy": "O que guardamos sobre você, e por quê:",
+  "admin": "Gerenciar apps",
+  "delete": "Excluir conta",
+  "deleted_title": "Sua conta foi excluída",
+  "deleted_text": "Não temos mais os seus dados. Você pode criar outra conta quando quiser.",
+  "delete_text": "Isto exclui sua conta ARTA:",
+  "delete_data": "Seu nome, e-mail, senha e os apps que você autorizou são excluídos agora.",
+  "delete_apps": "Os apps em que você a usou ficam com o que têm. Peça a cada um para excluir, ou faça isso neles antes.",
+  "delete_forever": "Não dá para desfazer, e ninguém consegue trazer a conta de volta.",
+  "delete_forever_button": "Excluir minha conta para sempre",
+  "delete_login": "Entre primeiro, para sabermos que a conta é sua.",
+  "current_password": "Sua senha",
+  "unlock_text": "Escreva sua senha de novo. O painel fica aberto por 15 minutos.",
+  "panel": {
+    "none": "Ainda não há nenhum app.",
+    "new": "Novo app",
+    "id": "Id",
+    "id_hint": "Letras minúsculas, números e hifens. Ele nunca muda.",
+    "name": "Nome",
+    "url": "Endereço",
+    "url_hint": "Só o site, como https://app.example.com. Os e-mails das contas dele abrem páginas lá.",
+    "create": "Criar app",
+    "saved": "Salvo.",
+    "save": "Salvar",
+    "is_off": "Desligado",
+    "how": "Como as pessoas entram",
+    "soon": "Ainda não está pronto",
+    "no_redirects": "Adicione os endereços abaixo, ou o login com a conta ARTA não tem para onde voltar.",
+    "details": "Detalhes",
+    "redirects": "Para onde o login ARTA volta",
+    "redirects_hint": "Um em cada linha, exatamente como o app usa. Um app de celular usa o dele, como com.example.app:/login",
+    "login_url": "Página que começa o login ARTA",
+    "login_url_hint": "Opcional. A lista de apps abre essa página, para as pessoas não precisarem entrar de novo.",
+    "keys_title": "Chaves",
+    "keys_text": "Só o servidor do app tem as chaves, nunca um navegador ou app de celular. Para trocar uma, crie outra, use no servidor, e depois remova a antiga.",
+    "key_from": "Criada em {date} UTC",
+    "key_shown": "Copie esta chave agora, para as configurações do servidor do app. Ela não aparece de novo.",
+    "add_key": "Criar outra chave",
+    "remove": "Remover",
+    "state": "Estado",
+    "on_text": "As pessoas podem entrar neste app.",
+    "off_text": "Desligado: ninguém entra neste app, e o servidor dele é recusado.",
+    "turn_on": "Ligar",
+    "turn_off": "Desligar",
+    "history": "O que mudou",
+    "no_history": "Nada ainda.",
+    "someone": "Alguém que não tem mais conta",
+    "methods": {
+      "password": "E-mail e senha",
+      "arta": "Conta ARTA",
+      "google": "Google",
+      "github": "GitHub",
+      "apple": "Apple"
+    },
+    "methods_text": {
+      "password": "Com uma conta que é só deste app",
+      "arta": "A mesma conta em todo app que a aceita",
+      "google": "",
+      "github": "",
+      "apple": ""
+    },
+    "changes": {
+      "created": "Criado",
+      "methods": "Tipos de login",
+      "details": "Detalhes",
+      "on": "Ligado",
+      "off": "Desligado",
+      "key_added": "Chave criada",
+      "key_removed": "Chave removida, de"
+    }
+  },
+  "privacy_page": {
+    "intro": "A conta ARTA permite usar o mesmo login em muitos apps. Guardamos só o que isso precisa. Não vendemos dados, não mostramos anúncios e não seguimos você em outros sites.",
+    "parts": [
+      {
+        "title": "O que guardamos",
+        "text": [],
+        "list": [
+          "Seu nome e e-mail, para saber quem você é e escrever sobre sua conta.",
+          "Sua senha, transformada para que ninguém consiga ler, nem nós.",
+          "O idioma que você usa, para as páginas e os e-mails.",
+          "Se você confirmou seu e-mail, quando criou a conta, e quais apps você deixou saber quem você é."
+        ]
+      },
+      {
+        "title": "O que guardamos por pouco tempo",
+        "text": [],
+        "list": [
+          "Seus logins abertos, por até 8 horas.",
+          "Quantas vezes cada endereço de internet e e-mail tentou algo, por até 1 hora, para impedir ataques. Ali o endereço e o e-mail não são legíveis.",
+          "Os links dos e-mails, por 1 hora para escolher uma senha e 24 horas para confirmar."
+        ]
+      },
+      {
+        "title": "No seu navegador",
+        "text": [
+          "Só usamos cookies de que o site precisa: um para o seu login, um para o idioma que você escolheu, e um enquanto um app espera você entrar. A escolha de claro ou escuro fica no seu navegador."
+        ],
+        "list": []
+      },
+      {
+        "title": "Quem mais vê",
+        "text": [
+          "Um app só recebe seu nome, e-mail e idioma depois que você deixa. O que ele faz com isso está na página de privacidade dele.",
+          "Outras empresas hospedam o site, o banco de dados e os e-mails para nós. Elas só tratam os dados para isso, e podem fazer isso fora do seu país. A que hospeda o site também registra os acessos, com o endereço de internet, por segurança.",
+          "Se você gerencia os apps aqui, seu e-mail fica junto do que você mudou até sua conta ser excluída."
+        ],
+        "list": []
+      },
+      {
+        "title": "Por quanto tempo",
+        "text": [
+          "Até você excluir sua conta, o que você pode fazer aqui a qualquer momento. Cópias de segurança do banco de dados levam mais alguns dias para sumir."
+        ],
+        "list": []
+      },
+      {
+        "title": "Seus direitos",
+        "text": [
+          "Você pode pedir uma cópia dos seus dados, uma correção, ou a exclusão, como na lei brasileira (LGPD) e em leis parecidas de outros lugares. Não precisa dizer o motivo."
+        ],
+        "list": []
+      },
+      {
+        "title": "Crianças",
+        "text": [
+          "A conta não é feita para crianças. Se uma criança tem uma sem que quem cuida dela saiba, escreva para nós e a excluímos."
+        ],
+        "list": []
+      }
+    ],
+    "contact_title": "Fale com a gente",
+    "contact_text": "Sobre seus dados, ou qualquer coisa desta página:",
+    "updated": "Última mudança em 25 de dezembro de 2026."
+  },
   "errors": {
     "credentials": "O e-mail ou a senha está errado.",
     "taken": "Já existe uma conta com este e-mail. Entre, ou escolha uma nova senha.",
@@ -63,6 +199,17 @@
     "unavailable": "Algo não está funcionando do nosso lado. Tente de novo em breve.",
     "origin": "Este formulário expirou. Tente de novo.",
     "app": "Este app não está configurado direito para usar a conta ARTA. Avise quem cuida dele.",
-    "flow": "Este login demorou demais ou já foi usado. Volte ao app e tente de novo."
+    "flow": "Este login demorou demais ou já foi usado. Volte ao app e tente de novo.",
+    "password_wrong": "Esta senha está errada.",
+    "app_id": "O id só tem letras minúsculas, números e hifens, e até 40.",
+    "app_exists": "Já existe um app com este id.",
+    "app_name": "O nome tem de 1 a 60 caracteres.",
+    "app_url": "Escreva só o endereço do site, como https://app.example.com",
+    "app_redirects": "Escreva até 10 endereços, um em cada linha, como https://app.example.com/login/arta ou com.example.app:/login",
+    "app_login_url": "A página que começa o login precisa estar no site do app.",
+    "app_methods": "Escolha pelo menos um tipo de login que esteja pronto.",
+    "app_first": "O primeiro app é registrado nas configurações do servidor, com FIRST_APP. A partir dele, todo app precisa de uma chave.",
+    "app_last_key": "Um app não pode ficar sem chave. Crie outra primeiro.",
+    "app_keys": "Um app tem no máximo 5 chaves. Remova uma que não é usada."
   }
 }

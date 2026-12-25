@@ -14,6 +14,9 @@ from src.exceptions.http_exceptions import SessionsUnavailableException
 from src.utils import redis_client
 
 
+UNLOCKED_SECONDS = 15 * 60
+
+
 class SessionState(IntEnum):
     ENDED = 0
     ACTIVE = 1
@@ -69,6 +72,17 @@ class SessionService:
         """Only this one, so that an old token can't end a new login."""
         key = _key(project, user_id, login_id)
         await _ask(lambda redis: redis.eval(END, 1, key, login_id))
+
+    @staticmethod
+    async def unlock(project: Project, login_id: str) -> None:
+        """The person wrote the password again, for what a stolen session can't do."""
+        key = f"login:unlocked:{project.id}:{login_id}"
+        await _ask(lambda redis: redis.set(key, "1", ex=UNLOCKED_SECONDS))
+
+    @staticmethod
+    async def is_unlocked(project: Project, login_id: str) -> bool:
+        key = f"login:unlocked:{project.id}:{login_id}"
+        return bool(await _ask(lambda redis: redis.exists(key)))
 
     @staticmethod
     async def is_available() -> bool:

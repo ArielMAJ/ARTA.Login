@@ -15,6 +15,7 @@ import redis
 from playwright.sync_api import sync_playwright
 
 PHONE = {"width": 360, "height": 740}
+ADMIN = "admin@example.com"
 COMPUTER = {"width": 1280, "height": 800}
 
 
@@ -56,6 +57,8 @@ def site(mailbox):
         "NOTIFICATIONS_URL": f"http://127.0.0.1:{mailbox.server_port}",
         "NOTIFICATIONS_API_KEY": "only-for-tests",
         "APP_URL": address,
+        "SITE_ADMINS": ADMIN,
+        "SITE_CONTACT": "privacy@example.com",
     }
     process = subprocess.Popen(
         [sys.executable, "-m", "src.main"], env={**os.environ, **settings}
