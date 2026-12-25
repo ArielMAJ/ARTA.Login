@@ -47,10 +47,10 @@ def outbox(monkeypatch):
     monkeypatch.setattr(settings, "URL", "http://notifications")
     monkeypatch.setattr(settings, "API_KEY", "the-key")
     monkeypatch.setattr(settings, "APP_URL", "http://app")
-    monkeypatch.setattr(settings, "ENABLED", True)
     monkeypatch.setattr(email_link_service, "ANSWER_AFTER_SECONDS", 0.5)
     for limit in (rate_limits.LOGIN, rate_limits.RESET, rate_limits.CONFIRMATION):
-        monkeypatch.setattr(limit, "_windows", {})
+        # Each test counts from zero
+        monkeypatch.setattr(limit, "name", uuid4().hex)
     outbox = Outbox()
     monkeypatch.setattr(
         httpx, "AsyncHTTPTransport", lambda **_: httpx.MockTransport(outbox)
@@ -245,7 +245,7 @@ async def test_a_new_address_has_to_be_confirmed(client, outbox):
 
 
 async def test_without_the_service_accounts_work(client):
-    assert not Config.NOTIFICATIONS.ENABLED
+    assert not Config.NOTIFICATIONS.URL
     session = await log_in(client, await register(client))
     # Nobody showed that the address is theirs, so it can't count as confirmed later
     assert not await is_confirmed(client, session)

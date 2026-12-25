@@ -6,9 +6,11 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from src.database.models.users import User
 from src.exceptions.http_exceptions import CredentialsException
 from src.schemas.auth import EmailIn, LinkToken, NewPassword, Token, VerifyTokenResponse
-from src.services.auth import AuthService
+from src.services.auth import AuthService, Login
 from src.services.email_link_service import EmailLinkService
+from src.services.session_service import SessionService
 from src.utils.enums import UserPermissionsEnum
+from src.utils.projects import CurrentProject
 from src.utils.rate_limits import CONFIRMATION, LOGIN, RESET
 
 router = APIRouter()
@@ -20,22 +22,29 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
 
 @router.post("/token", response_model=Token)
 async def login_for_access_token(
+    project: CurrentProject,
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
 ) -> Token:
     username = form_data.username.strip().lower()
     if len(username) > MAX_EMAIL_LENGTH or "\0" in username:
         raise CredentialsException()
-    LOGIN.consume(username)
+    await LOGIN.consume(username)
     user: Union[User, None] = await AuthService.authenticate_user(
         username, form_data.password
     )
     if not user:
         raise CredentialsException()
-    access_token, expires_at = AuthService.create_access_token(
-        # Also the number, since another person can have the same email later
-        data={"sub": user.email, "uid": user.id, "ver": user.session_version}
-    )
+    access_token, expires_at = await AuthService.start_session(project, user)
     return Token(access_token=access_token, token_type="bearer", expires_at=expires_at)
+
+
+@router.post("/logout", status_code=204)
+async def log_out(
+    project: CurrentProject,
+    login: Annotated[Login, Depends(AuthService.get_current_login)],
+) -> None:
+    """The token stops working, wherever there is a copy of it."""
+    await SessionService.end(project, login.user.id, login.id)
 
 
 @router.get("/verify-token", response_model=VerifyTokenResponse)
@@ -58,11 +67,12 @@ async def verify_token(
 
 @router.post("/email-confirmation", status_code=204)
 async def send_email_confirmation(
+    project: CurrentProject,
     user: Annotated[User, Depends(AuthService.get_current_active_user)],
 ) -> None:
     """Sends another link to confirm the email. The previous one stops working."""
-    CONFIRMATION.consume(str(user.id))
-    await EmailLinkService.send_confirmation(user)
+    await CONFIRMATION.consume(str(user.id))
+    await EmailLinkService.send_confirmation(project, user)
 
 
 @router.post("/email-confirmation/confirm", status_code=204)
@@ -71,16 +81,16 @@ async def confirm_email(link: LinkToken) -> None:
 
 
 @router.post("/password-reset", status_code=204)
-async def request_password_reset(request: EmailIn) -> None:
+async def request_password_reset(project: CurrentProject, request: EmailIn) -> None:
     """
     Sends a link to choose a new password. The answer is the same whether or not there
     is an account with this email.
     """
-    RESET.consume(request.email)
-    await EmailLinkService.request_reset(request.email)
+    await RESET.consume(request.email)
+    await EmailLinkService.request_reset(project, request.email)
 
 
 @router.post("/password-reset/confirm", status_code=204)
-async def reset_password(new: NewPassword) -> None:
+async def reset_password(project: CurrentProject, new: NewPassword) -> None:
     """Changes the password and ends every session."""
-    await EmailLinkService.reset(new.token, new.password)
+    await EmailLinkService.reset(project, new.token, new.password)

@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -21,6 +22,12 @@ async def lifespan(app: FastAPI):
     logger.info("starting up")
     if is_weak(Config.AUTH.SECRET_KEY):
         logger.error("SECRET_KEY is missing or short")
+    if not Config.AUTH.REDIS_URL:
+        logger.error("REDIS_URL is missing, so nobody can log in")
+    elif os.getenv("VERCEL") and not Config.AUTH.REDIS_URL.startswith("rediss://"):
+        logger.error(
+            "REDIS_URL is without TLS, and what it says can be read on the way"
+        )
     yield
     logger.info("shutting down")
 
