@@ -35,6 +35,9 @@ class User(ModelBase):
     )
     """Goes in the tokens. Changing it ends every session."""
 
+    language: Mapped[Union[str, None]] = mapped_column(String(35), nullable=True)
+    """The last one that the person used, for the emails"""
+
     user_type_id: Mapped[int] = mapped_column(
         ForeignKey("user_types.id"), nullable=False, index=True
     )

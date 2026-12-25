@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from pydantic import BaseModel, EmailStr, Field, field_serializer, field_validator
 
 from src.schemas.base_db_schema import BaseDBSchema
@@ -96,6 +98,19 @@ class UserOut(BaseDBSchema):
     name: str
     email: str
     is_email_confirmed: bool
+    language: str | None = Field(
+        None, description="The last one that the person used, in any project"
+    )
+
+
+class EmailsIn(BaseModel):
+    emails: list[Annotated[EmailStr, Field(max_length=255)]] = Field(..., max_length=50)
+
+
+class LanguagesOut(BaseModel):
+    languages: dict[str, str | None] = Field(
+        ..., description="None both without an account and without a known language"
+    )
 
 
 class UserPermissionsOut(UserOut):

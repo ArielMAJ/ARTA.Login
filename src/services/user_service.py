@@ -1,4 +1,4 @@
-from typing import List, Union
+from typing import Dict, List, Union
 
 from src.configs.projects import Project
 from src.database.models.user_types import UserType
@@ -40,7 +40,9 @@ class UserService:
             raise NotFoundException(User)
         return user
 
-    async def create_default_user(self, project: Project, user: UserRegister) -> User:
+    async def create_default_user(
+        self, project: Project, user: UserRegister, language: str | None = None
+    ) -> User:
         """
         Create a new user.
 
@@ -60,6 +62,7 @@ class UserService:
             user_type_id=user_type.id,
             # Also without emails: nobody showed that it is theirs
             is_email_confirmed=False,
+            language=language,
             **user.model_dump(exclude={"send_email"}),
         )
         if emails and user.send_email:
@@ -68,6 +71,21 @@ class UserService:
             except EmailNotSentException:
                 pass  # The account exists, and can ask for another email
         return created
+
+    async def remember_language(self, user: User, language: str | None) -> None:
+        if language and language != user.language:
+            await user.update(language=language)
+
+    async def languages_of(self, emails: List[str]) -> Dict[str, Union[str, None]]:
+        """
+        For who writes to them. Doesn't say who has an account: it is the same as for
+        someone whose language isn't known.
+        """
+        known = {
+            user.email: user.language
+            for user in await User.get_all(User.email.in_({e.lower() for e in emails}))
+        }
+        return {email: known.get(email.lower()) for email in emails}
 
     async def require_below(self, current_user: User, user_id: int) -> None:
         """Only a super admin changes the account of another admin."""

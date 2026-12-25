@@ -85,6 +85,9 @@ erDiagram
 
 The links of the emails are kept as hashes, so nobody can use them by reading the database.
 
+Each account keeps the last language that the person used, for the emails. The projects say it in every request, and can ask for the one of
+who they write to.
+
 ## 5. From a change to production
 
 ```mermaid
