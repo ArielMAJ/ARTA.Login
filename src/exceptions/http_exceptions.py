@@ -135,3 +135,29 @@ class EmailNotSentException(HTTPException):
                 }
             ],
         )
+
+
+class AlreadyConnectedException(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=[
+                {
+                    "type": "connected",
+                    "msg": "One of these accounts is already connected to another.",
+                }
+            ],
+        )
+
+
+class OnlyLoginException(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=[
+                {
+                    "type": "only_login",
+                    "msg": "Choose a password first, or you can't log in anymore.",
+                }
+            ],
+        )
