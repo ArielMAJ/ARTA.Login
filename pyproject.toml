@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "arta-sso"
-version = "2.5.0"
+version = "2.5.1"
 description = "One login for any project."
 authors = ["ArielMAJ <ariel.maj@hotmail.com>"]
 readme = "README.md"
@@ -10,28 +10,28 @@ license = "MIT"
 python = "^3.12"
 fastapi = "^0.168.4"
 uvicorn = {extras = ["standard"], version = "^0.58.0"}
-loguru = "^0.7.3"
-httpx = "^0.28.1"
+loguru = "^0.8"
+httpx = "^0.29"
 alembic = "^1.20"
-sqlalchemy = {extras = ["asyncio"], version = "~2.0.51"}
+sqlalchemy = {extras = ["asyncio"], version = "~2.1"}
 asyncpg = "^0.32.0"
-fastapi-async-sqlalchemy = "^0.6.1"
+fastapi-async-sqlalchemy = "^0.8"
 psycopg = "^3.2.9"
 pyjwt = "^2.15"
 bcrypt = "^5.0"
 argon2-cffi = "^25.1"
 python-multipart = "^0.0.37"
 pydantic = {extras = ["email"], version = "^2.11.4"}
-redis = "^6"
+redis = "^8"
 
 
 [tool.poetry.group.dev.dependencies]
 poetry-plugin-export = "^1.6.0"
-pre-commit = "^4.2.0"
-pytest = "^8.3.5"
-pytest-cov = "^6.1.1"
+pre-commit = "^4.7"
+pytest = "^9.0"
+pytest-cov = "^7.1"
 coverage = "^7.8.0"
-pytest-asyncio = "^0.26.0"
+pytest-asyncio = "^1.5"
 pytest-mock = "^3.14.0"
 
 [tool.coverage.run]
