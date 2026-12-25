@@ -137,6 +137,8 @@ Running automated tests:
 make test
 ```
 
+GitHub checks every pull request. Each run of **Tests** shows a report with the quality of the code (Ruff) and how much of it the tests cover. **Security** looks for secrets and known vulnerabilities, and what **CodeQL** finds is in the Security tab.
+
 ## Writing your own code
 
 You can use this repository as a template for your own projects. You can start by modifying the existing code or adding new files as needed, using the existing ones as example or reference of how to structure your code. Make sure to try to follow the same folder/file structure and conventions to keep the codebase clean and organized.
