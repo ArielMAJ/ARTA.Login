@@ -10,7 +10,7 @@ from src.configs.envs import Config
 from src.entrypoints import monitoring
 from src.middlewares.logger_middleware import LoggerMiddleware
 from src.middlewares.size_limit_middleware import SizeLimitMiddleware
-from src.site import openid
+from src.site import external, openid
 from src.site.pages import FOLDER, HEADERS, render
 from src.site.routes import router
 from src.utils.rate_limits import SERVERS, SITE_REQUESTS, address_of
@@ -53,6 +53,7 @@ def get_site() -> FastAPI:
     site.mount("/static", StaticFiles(directory=FOLDER / "static"), name="static")
     site.include_router(monitoring.router)
     site.include_router(openid.router)
+    site.include_router(external.router)
     site.include_router(router)
 
     _explain_errors(site)
@@ -68,6 +69,8 @@ def _explain_errors(site: FastAPI) -> None:
         ):
             return render(request, "message", 404, missing=True)
         problem = "unavailable" if error.status_code >= 500 else "origin"
+        if error.status_code == status.HTTP_429_TOO_MANY_REQUESTS:
+            problem = "too_many"
         return render(request, "message", error.status_code, problem)
 
     @site.exception_handler(RequestValidationError)
@@ -90,7 +93,8 @@ async def _refuse(request: Request) -> Response | None:
             return Response(status_code=429, headers=error.headers)
         return None
     if request.method not in ("GET", "HEAD", "OPTIONS"):
-        if request.headers.get("origin") != Config.SITE_URL:
+        is_from_apple = request.url.path == external.APPLE_CALLBACK
+        if request.headers.get("origin") != Config.SITE_URL and not is_from_apple:
             return render(request, "message", 403, "origin")
     try:
         await SITE_REQUESTS.consume(address_of(request))

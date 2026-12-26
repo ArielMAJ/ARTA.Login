@@ -40,7 +40,7 @@ class NewPassword(PasswordRules, LinkToken):
     pass
 
 
-class ArtaLogin(BaseModel):
+class PlaceToLogIn(BaseModel):
     """Where the app sends the person, and who it says that it is."""
 
     authorize_url: str
@@ -49,6 +49,8 @@ class ArtaLogin(BaseModel):
 
 class LoginMethodsOut(BaseModel):
     methods: list[LoginMethod]
-    arta: ArtaLogin | None = None
+    arta: PlaceToLogIn | None = None
+    google: PlaceToLogIn | None = None
+    apple: PlaceToLogIn | None = None
     registration: Literal["list", "nobody", "full"] | None = None
     """What stops new accounts. Missing when everyone can have one"""

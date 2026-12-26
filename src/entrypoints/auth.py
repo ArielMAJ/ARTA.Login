@@ -8,11 +8,11 @@ from src.configs.projects import LoginMethod, WhoEnters, WhoRegisters
 from src.database.models.users import User
 from src.exceptions.http_exceptions import CredentialsException
 from src.schemas.auth import (
-    ArtaLogin,
     EmailIn,
     LinkToken,
     LoginMethodsOut,
     NewPassword,
+    PlaceToLogIn,
     Token,
     VerifyTokenResponse,
 )
@@ -55,9 +55,7 @@ async def login_for_access_token(
 )
 async def get_login_methods(project: CurrentProject) -> LoginMethodsOut:
     """The types of login that the app shows, as an admin can change them."""
-    site, arta, registration = Config.ARTA_SITE_URL, None, None
-    if site and project.app_id and LoginMethod.ARTA in project.login_methods:
-        arta = ArtaLogin(authorize_url=f"{site}/oauth/authorize", client_id=project.id)
+    registration = None
     if project.who_registers is not WhoRegisters.EVERYONE:
         registration = project.who_registers.value
     elif project.who_enters is WhoEnters.LIST:
@@ -65,8 +63,21 @@ async def get_login_methods(project: CurrentProject) -> LoginMethodsOut:
         registration = "list"
     if registration != "nobody" and await AccessService.is_full(project):
         registration = "full"
+    site, places = Config.ARTA_SITE_URL, {}
+    if site and project.app_id:
+        places = {
+            LoginMethod.ARTA: "/oauth/authorize",
+            LoginMethod.GOOGLE: "/external/google",
+            LoginMethod.APPLE: "/external/apple",
+        }
     return LoginMethodsOut(
-        methods=project.login_methods, arta=arta, registration=registration
+        methods=project.login_methods,
+        registration=registration,
+        **{
+            method.value: PlaceToLogIn(authorize_url=site + path, client_id=project.id)
+            for method, path in places.items()
+            if method in project.login_methods
+        },
     )
 
 

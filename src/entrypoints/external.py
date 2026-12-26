@@ -8,9 +8,9 @@ from src.database.models.users import User
 from src.schemas.external import (
     ExternalCode,
     ExternalLogins,
+    ExternalNewAccount,
     ExternalOpened,
     ExternalProvider,
-    ExternalTicket,
     ExternalTicketAndPassword,
 )
 from src.services.auth import AuthService
@@ -31,8 +31,8 @@ async def open_with(
     project: CurrentProject, given: ExternalCode, authorization: str = Header("")
 ) -> ExternalOpened:
     """
-    Logs in with the code that came back from the site of the ARTA account. With a login in
-    the request, connects both. When something is missing, it says what, with a ticket.
+    Logs in with the code that came back from the site, of ARTA, Google or Apple. With a
+    login in the request, connects both. When something is missing, it says what, with a ticket.
     """
     current = None
     kind, _, token = authorization.partition(" ")
@@ -49,8 +49,9 @@ async def open_with(
 
 
 @router.post("/create")
-async def create(project: CurrentProject, given: ExternalTicket) -> ExternalOpened:
-    return await _enter(project, await ExternalService(project).create(given.ticket))
+async def create(project: CurrentProject, given: ExternalNewAccount) -> ExternalOpened:
+    user = await ExternalService(project).create(given.ticket, given.send_email)
+    return await _enter(project, user)
 
 
 @router.post("/connect")
