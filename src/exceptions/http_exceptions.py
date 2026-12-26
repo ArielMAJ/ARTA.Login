@@ -175,7 +175,7 @@ class OnlyLoginException(HTTPException):
             detail=[
                 {
                     "type": "only_login",
-                    "msg": "Choose a password first, or you can't log in anymore.",
+                    "msg": "This is the only way to log in to this account.",
                 }
             ],
         )
