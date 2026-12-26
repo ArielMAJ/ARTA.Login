@@ -14,6 +14,7 @@ WITH_REDIRECT = {
     LoginMethod.ARTA.value,
     LoginMethod.GOOGLE.value,
     LoginMethod.APPLE.value,
+    LoginMethod.GITHUB.value,
 }
 """The ones that leave the app, and come back to one of its addresses"""
 RESERVED = {"default", "arta"}

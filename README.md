@@ -93,7 +93,7 @@ python -m src.manage_apps list
 ```
 
 - The key is shown only once. The app sends it in the `API-KEY` header, from its server and never from a browser. To change it, `new-key` makes another, and both work meanwhile.
-- The types are `password`, `arta`, `google`, `github` and `apple`. `github` doesn't work yet, and `google` and `apple` need their keys. The app asks which ones to show in `GET /auth/methods`.
+- The types are `password`, `arta`, `google`, `github` and `apple`. `google`, `apple` and `github` need their keys. The app asks which ones to show in `GET /auth/methods`.
 - **From the first app on, every request needs a key**, so give it to the server that already uses this one before anything else.
 
 To choose the key before, `make project-key` makes one with its SHA-256, and `add` takes only that: `--key-sha256 ...`.
@@ -156,7 +156,7 @@ An app that keeps its accounts here doesn't need a library. Its server sends the
 
 | Endpoint | What |
 | --- | --- |
-| `GET /auth/methods` | With `arta`, `google` and `apple`, where to send the person and the `client_id` |
+| `GET /auth/methods` | With `arta`, `google`, `apple` and `github`, where to send the person and the `client_id` |
 | `POST /auth/external/open` | With `code`, `code_verifier` and `redirect_uri`. Answers with a token, or says what is `missing` and gives a `ticket` |
 | `POST /auth/external/create` | `missing: "account"`: creates it, with the `ticket`. `is_email_sent` says if the link to confirm it went out |
 | `POST /auth/external/connect` | `missing: "password"`: the email already has an account in the app. Connects both, with the `ticket` and its password |
@@ -166,11 +166,11 @@ An app that keeps its accounts here doesn't need a library. Its server sends the
 - An email alone never opens an account that already exists.
 - An account created this way has no password until the person chooses one, by asking to reset it.
 
-#### Google and Apple
+#### Google, Apple and GitHub
 
-The same three endpoints open an account of the app with Google or Apple. The app sends the person to the `authorize_url` of each one, as with ARTA, and the answer comes back to the same address, with a `code` for `POST /auth/external/open`. The person goes straight there, without a page of this site, and without an ARTA account.
+The same three endpoints open an account of the app with Google, Apple or GitHub. The app sends the person to the `authorize_url` of each one, as with ARTA, and the answer comes back to the same address, with a `code` for `POST /auth/external/open`. The person goes straight there, without a page of this site, and without an ARTA account.
 
-Google and Apple only know this site, so each one is set up **once for every app**. The site has all of the keys. The API only has `GOOGLE_CLIENT_ID` and `APPLE_CLIENT_ID`, which are public, to say to the backoffice that they can be turned on:
+They only know this site, so each one is set up **once for every app**. The site has all of the keys. The API only has `GOOGLE_CLIENT_ID`, `APPLE_CLIENT_ID` and `GITHUB_CLIENT_ID`, which are public, to say to the backoffice that they can be turned on:
 
 | Setting | Where it comes from |
 | --- | --- |
@@ -178,12 +178,14 @@ Google and Apple only know this site, so each one is set up **once for every app
 | `APPLE_CLIENT_ID` | [Apple Developer](https://developer.apple.com/account/resources/identifiers/list/serviceId), a Services ID with "Sign in with Apple". It isn't the id of an app of a phone |
 | `APPLE_TEAM_ID` | The Team ID of the membership |
 | `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | A key with "Sign in with Apple": its id, and what is inside the `.p8` file |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | [GitHub](https://github.com/settings/developers), an OAuth app, and not a GitHub App |
 
-The addresses to register there, with `SITE_URL` in the beginning, are `/external/google/callback` and `/external/apple/callback`. Then each app turns them on in the backoffice, with the address that the answer goes to.
+The addresses to register there, with `SITE_URL` in the beginning, are `/external/google/callback`, `/external/apple/callback` and `/external/github/callback`. Then each app turns them on in the backoffice, with the address that the answer goes to.
 
 - Apple has no secret that expires: this service signs one for each request.
 - Apple only says the name the first time, and can hide the email. To write to the hidden ones, register the address that sends the emails in "Sign in with Apple for Email Communication".
-- An address that isn't of Google, nor of a company there, begins without being confirmed, as it could be of someone else by now.
+- GitHub signs nothing, so the site asks it who the person is, with a token that it uses once and doesn't keep. Only the main email counts, and only if it is verified there.
+- An address that isn't of Google, nor of a company there, begins without being confirmed, as it could be of someone else by now. The same goes for every address that comes from GitHub.
 - A person can have more than one of them in the same account.
 
 ## Projects in the settings
