@@ -12,6 +12,7 @@ from src.exceptions.http_exceptions import (
 from src.schemas.user import UserRegister, UserUpdate
 from src.services.access_service import AccessService
 from src.services.email_link_service import EmailLinkService
+from src.services.limit_service import Limit, LimitService
 from src.services.notification_service import NotificationService
 from src.utils.enums import UserTypeEnum
 
@@ -61,7 +62,7 @@ class UserService:
         """
         if await User.get_by_email(user.email, self.project.app_id):
             raise UserAlreadyRegistereException(user.email)
-        await AccessService.require_register(self.project, user.email)
+        is_last = await AccessService.require_register(self.project, user.email)
         user_type: UserType = await UserType.get_by_title(UserTypeEnum.USER)
         if not user_type:
             raise NotFoundException(UserType)
@@ -74,6 +75,8 @@ class UserService:
             language=language,
             **user.model_dump(exclude={"send_email"}),
         )
+        if is_last:
+            await LimitService.reached(self.project, Limit.ACCOUNTS)
         if emails and user.send_email:
             try:
                 await EmailLinkService.send_confirmation(

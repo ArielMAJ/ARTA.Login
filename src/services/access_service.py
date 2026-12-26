@@ -15,6 +15,7 @@ from src.database.models.apps import App
 from src.database.models.openid import Consent
 from src.database.models.users import User
 from src.exceptions.http_exceptions import NotLetInException
+from src.services.limit_service import Limit, LimitService
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -58,7 +59,8 @@ class AccessService:
             raise NotLetInException(Why.NOT_ALLOWED)
 
     @staticmethod
-    async def require_register(project: Project, email: str) -> None:
+    async def require_register(project: Project, email: str) -> bool:
+        """If this one takes the last place, for who creates it to tell the owner."""
         if project.who_registers is WhoRegisters.NOBODY:
             raise NotLetInException(Why.CLOSED)
         is_invited = email.lower() in project.allowed_emails
@@ -66,21 +68,30 @@ class AccessService:
             raise NotLetInException(Why.NOT_INVITED)
         # An account that couldn't be used would only take the place of another
         AccessService.require_enter(project, email)
-        if project.max_accounts is not None:
-            # One at a time until the end of the request, so that many at the same time
-            # don't all see the last place free
-            await db.session.execute(
-                select(App.id).where(App.id == project.app_id).with_for_update()
-            )
-            if await AccessService.is_full(project):
-                raise NotLetInException(Why.FULL)
+        if project.max_accounts is None:
+            return False
+        # One at a time until the end of the request, so that many at the same time
+        # don't all see the last place free
+        await db.session.execute(
+            select(App.id).where(App.id == project.app_id).with_for_update()
+        )
+        free = await AccessService.free_places(project)
+        if free <= 0:
+            await LimitService.reached(project, Limit.ACCOUNTS)
+            raise NotLetInException(Why.FULL)
+        return free == 1
+
+    @staticmethod
+    async def free_places(project: Project) -> int:
+        """Of an app with a limit. Under zero when the limit came after the accounts."""
+        accounts = (await AccessService.accounts_of([project])).get(project.app_id, 0)
+        return project.max_accounts - accounts
 
     @staticmethod
     async def is_full(project: Project) -> bool:
         if project.max_accounts is None:
             return False
-        accounts = (await AccessService.accounts_of([project])).get(project.app_id, 0)
-        return accounts >= project.max_accounts
+        return await AccessService.free_places(project) <= 0
 
     @staticmethod
     async def accounts_of(projects: list[Project]) -> dict[int, int]:

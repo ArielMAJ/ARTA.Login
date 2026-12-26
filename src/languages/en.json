@@ -1,0 +1,43 @@
+{
+  "code": "en",
+  "signup": {
+    "subject": "New account in {app}",
+    "text": "{name} just registered."
+  },
+  "limits": {
+    "once": "You get this at most once a day for each limit.",
+    "accounts": {
+      "subject": "{app} reached its limit of accounts",
+      "text": "Nobody else can register there until you raise the limit in the backoffice."
+    },
+    "online": {
+      "subject": "{app} reached its limit of people logged in",
+      "text": "Nobody else can log in there until someone leaves, or until you raise the limit in the backoffice."
+    }
+  },
+  "ending": "You get this because you take care of ARTA. The Alerts page of the backoffice turns these emails off.",
+  "methods": {
+    "password": "Email and password of the app",
+    "arta": "ARTA account",
+    "google": "Google",
+    "github": "GitHub",
+    "apple": "Apple"
+  },
+  "fields": {
+    "email": "Email",
+    "app": "App",
+    "method": "Registered with",
+    "linked": "Connected accounts",
+    "other_apps": "Same email also in",
+    "confirmed": "Email confirmed",
+    "location": "Location",
+    "ip": "IP address",
+    "device": "Device",
+    "language": "Language",
+    "limit": "Limit"
+  },
+  "yes": "Yes",
+  "no": "Not yet",
+  "none": "None",
+  "unknown": "Not known"
+}

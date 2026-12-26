@@ -235,6 +235,17 @@ Optional. With [ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notificatio
 
 On Vercel, each new version updates the database by itself before its first request. Only in production and in the `dev` branch: the previews of other branches can share the database of production, so they never change it.
 
+### Emails to who takes care of the platform
+
+They go to the `REPORTS_TO` of [ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notifications). `GET` and `PUT /alerts` show, turn on and turn off each kind, with the key of the backoffice:
+
+- `signups`: each new account, with who it is, the app, how the person registered, and from where
+- `limits`: an app reached its limit of accounts, or of people logged in at the same time. At most once a day for each limit, and changing the limit counts as another one. It uses the counts that a sign-up and a login already make, so it costs nothing while there is room
+
+Nobody waits for them. On Vercel they go out after the answer (`wait_until`), and elsewhere before it. They aren't tried again.
+
+The server of an app sends who the person is, encoded as in an address: `X-Person-IP`, `X-Person-Location` and `X-Person-Device` (the `User-Agent`). Without them, the email says that they aren't known. Nothing fails because of these emails.
+
 ## Testing
 
 Running automated tests, and then the ones that open the site in Chromium (`playwright install chromium`):

@@ -34,6 +34,7 @@ from src.exceptions.http_exceptions import (
 )
 from src.services.access_service import AccessService
 from src.services.email_link_service import EmailLinkService
+from src.services.limit_service import Limit, LimitService
 from src.services.notification_service import NotificationService
 from src.services.openid_service import (
     CODE_SECONDS,
@@ -222,7 +223,7 @@ class ExternalService:
         kept = await self._read(ticket, take=True)
         if kept["user"] is not None:
             raise InvalidLinkException()
-        await AccessService.require_register(self.project, kept["email"])
+        is_last = await AccessService.require_register(self.project, kept["email"])
         kind = await UserType.get_by_title(UserTypeEnum.USER)
         try:
             user = await User.new(
@@ -237,6 +238,8 @@ class ExternalService:
         except IntegrityError:
             await db.session.rollback()
             raise UserAlreadyRegistereException(kept["email"]) from None
+        if is_last:
+            await LimitService.reached(self.project, Limit.ACCOUNTS)
         await self._remember(user, kept["provider"], kept["subject"])
         logger.info(f"Account created with {kept['provider']}: {user.id=}")
         emails = NotificationService.settings_of(self.project)

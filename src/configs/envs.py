@@ -130,6 +130,8 @@ class Config:
         if key.strip()
     )
     """Of the keys of the backoffice, which changes every app. Never the keys"""
+    OWNER_LANGUAGE: str = os.getenv("OWNER_LANGUAGE", "").strip() or "en"
+    """Of the emails to who takes care of the platform"""
     PROJECTS: tuple[Project, ...] = read_projects(os.getenv("PROJECTS", ""))
 
 

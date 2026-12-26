@@ -1,0 +1,43 @@
+{
+  "code": "es",
+  "signup": {
+    "subject": "Cuenta nueva en {app}",
+    "text": "{name} se acaba de registrar."
+  },
+  "limits": {
+    "once": "Recibes esto como máximo una vez al día por cada límite.",
+    "accounts": {
+      "subject": "{app} llegó al límite de cuentas",
+      "text": "Nadie más puede registrarse allí hasta que aumentes el límite en el backoffice."
+    },
+    "online": {
+      "subject": "{app} llegó al límite de personas a la vez",
+      "text": "Nadie más puede entrar allí hasta que alguien salga, o hasta que aumentes el límite en el backoffice."
+    }
+  },
+  "ending": "Recibes esto porque cuidas de ARTA. La página Alertas del backoffice desactiva estos correos.",
+  "methods": {
+    "password": "Correo y contraseña de la app",
+    "arta": "Cuenta ARTA",
+    "google": "Google",
+    "github": "GitHub",
+    "apple": "Apple"
+  },
+  "fields": {
+    "email": "Correo",
+    "app": "App",
+    "method": "Registro con",
+    "linked": "Cuentas conectadas",
+    "other_apps": "Mismo correo también en",
+    "confirmed": "Correo confirmado",
+    "location": "Ubicación",
+    "ip": "Dirección IP",
+    "device": "Dispositivo",
+    "language": "Idioma",
+    "limit": "Límite"
+  },
+  "yes": "Sí",
+  "no": "Todavía no",
+  "none": "Ninguna",
+  "unknown": "No se sabe"
+}

@@ -83,7 +83,8 @@
         "list": [
           "Tus accesos abiertos, hasta 8 horas.",
           "Cuántas veces cada dirección de internet y correo intentó algo, hasta 1 hora, para impedir ataques. Allí la dirección y el correo no se pueden leer.",
-          "Los enlaces de los correos, 1 hora para elegir una contraseña y 24 horas para confirmar."
+          "Los enlaces de los correos, 1 hora para elegir una contraseña y 24 horas para confirmar.",
+          "Cuando creas una cuenta, quien cuida de ARTA puede recibir un correo con tu nombre, correo, dirección de internet, lugar aproximado y tipo de dispositivo, para notar abusos. Nuestro sistema no guarda copia de ese correo."
         ]
       },
       {

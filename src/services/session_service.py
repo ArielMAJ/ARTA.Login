@@ -15,6 +15,7 @@ from src.exceptions.http_exceptions import (
     NotLetInException,
     SessionsUnavailableException,
 )
+from src.services.limit_service import Limit, LimitService
 from src.utils import redis_client
 
 
@@ -38,10 +39,14 @@ redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', ARGV[3])
 local most = tonumber(ARGV[5])
 if most > 0 and not redis.call('ZSCORE', KEYS[2], ARGV[4])
   and redis.call('ZCARD', KEYS[2]) >= most then return 0 end
+local before = redis.call('ZCARD', KEYS[2])
 redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2])
 {_REMEMBER}
+local after = redis.call('ZCARD', KEYS[2])
+if most > 0 and after > before and after >= most then return 2 end
 return 1
 """
+"""0 when there is no room, and 2 when it was the last place"""
 # Checks and renews in one operation, so that what ended doesn't come back
 USE = f"""
 local current = redis.call('GET', KEYS[1])
@@ -88,6 +93,8 @@ class SessionService:
                 START, 2, *keys, login_id, idle, now, user_id, most or 0
             )
         )
+        if entered != 1:
+            await LimitService.reached(project, Limit.ONLINE)
         if not entered:
             raise NotLetInException("too_many_people")
         return login_id
