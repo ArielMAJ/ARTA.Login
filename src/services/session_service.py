@@ -6,11 +6,15 @@ has its own, so logging in to one doesn't end the login of another.
 
 from collections.abc import Callable
 from enum import IntEnum
+from time import time
 from typing import Any
 from uuid import uuid4
 
 from src.configs.projects import Project
-from src.exceptions.http_exceptions import SessionsUnavailableException
+from src.exceptions.http_exceptions import (
+    NotLetInException,
+    SessionsUnavailableException,
+)
 from src.utils import redis_client
 
 
@@ -20,17 +24,38 @@ class SessionState(IntEnum):
     REPLACED = 2
 
 
+# Who is in: each account, with the time when its login ends without use. It is changed
+# together with the login, so that the two never disagree
+_REMEMBER = """
+redis.call('ZADD', KEYS[2], ARGV[3] + ARGV[2], ARGV[4])
+if redis.call('TTL', KEYS[2]) < tonumber(ARGV[2]) then
+  redis.call('EXPIRE', KEYS[2], ARGV[2])
+end
+"""
+# Counts and enters in one operation, or two people could take the last place
+START = f"""
+redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', ARGV[3])
+local most = tonumber(ARGV[5])
+if most > 0 and not redis.call('ZSCORE', KEYS[2], ARGV[4])
+  and redis.call('ZCARD', KEYS[2]) >= most then return 0 end
+redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2])
+{_REMEMBER}
+return 1
+"""
 # Checks and renews in one operation, so that what ended doesn't come back
-USE = """
+USE = f"""
 local current = redis.call('GET', KEYS[1])
 if not current then return 0 end
 if current ~= ARGV[1] then return 2 end
 redis.call('EXPIRE', KEYS[1], ARGV[2])
+{_REMEMBER}
 return 1
 """
+# With many logins for each account, one of the others can still be there
 END = """
-if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end
-return 0
+if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+if ARGV[3] == '1' then redis.call('ZREM', KEYS[2], ARGV[2]) end
+return redis.call('DEL', KEYS[1])
 """
 
 
@@ -47,28 +72,61 @@ def _key(project: Project, user_id: int, login_id: str) -> str:
     return key if project.one_login else f"{key}:{login_id}"
 
 
+def _online(project: Project) -> str:
+    return f"login:online:{project.id}"
+
+
 class SessionService:
     @staticmethod
     async def start(project: Project, user_id: int) -> str:
         """Returns the id of the new login."""
         login_id = uuid4().hex
-        key = _key(project, user_id, login_id)
-        await _ask(lambda redis: redis.set(key, login_id, ex=project.idle_minutes * 60))
+        keys = _key(project, user_id, login_id), _online(project)
+        idle, now, most = project.idle_minutes * 60, int(time()), project.max_online
+        entered = await _ask(
+            lambda redis: redis.eval(
+                START, 2, *keys, login_id, idle, now, user_id, most or 0
+            )
+        )
+        if not entered:
+            raise NotLetInException("too_many_people")
         return login_id
 
     @staticmethod
     async def use(project: Project, user_id: int, login_id: str) -> SessionState:
-        key = _key(project, user_id, login_id)
-        idle_seconds = project.idle_minutes * 60
+        keys = _key(project, user_id, login_id), _online(project)
+        idle, now = project.idle_minutes * 60, int(time())
         return SessionState(
-            await _ask(lambda redis: redis.eval(USE, 1, key, login_id, idle_seconds))
+            await _ask(
+                lambda redis: redis.eval(USE, 2, *keys, login_id, idle, now, user_id)
+            )
         )
 
     @staticmethod
     async def end(project: Project, user_id: int, login_id: str) -> None:
         """Only this one, so that an old token can't end a new login."""
-        key = _key(project, user_id, login_id)
-        await _ask(lambda redis: redis.eval(END, 1, key, login_id))
+        keys = _key(project, user_id, login_id), _online(project)
+        only = int(project.one_login)
+        await _ask(lambda redis: redis.eval(END, 2, *keys, login_id, user_id, only))
+
+    @staticmethod
+    async def online(project: Project) -> int:
+        """How many people have a login that works now."""
+        now = int(time())
+        return await _ask(
+            lambda redis: redis.zcount(_online(project), f"({now}", "+inf")
+        )
+
+    @staticmethod
+    async def who_is_online(project: Project) -> list[int]:
+        found = await _ask(lambda redis: redis.zrange(_online(project), 0, -1))
+        return [int(user_id) for user_id in found]
+
+    @staticmethod
+    async def give_places_back(project: Project, user_ids: list[int]) -> None:
+        """Of people whose login doesn't open the app anymore."""
+        if user_ids:
+            await _ask(lambda redis: redis.zrem(_online(project), *user_ids))
 
     @staticmethod
     async def is_available() -> bool:

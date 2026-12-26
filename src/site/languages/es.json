@@ -149,6 +149,10 @@
     "origin": "Este formulario caducó. Inténtalo otra vez.",
     "app": "Esta app no está bien configurada para usar la cuenta ARTA. Avisa a quien la cuida.",
     "flow": "Este acceso tardó demasiado o ya se usó. Vuelve a la app e inténtalo otra vez.",
-    "password_wrong": "Esta contraseña está mal."
+    "password_wrong": "Esta contraseña está mal.",
+    "registration_closed": "Esta app no recibe personas nuevas por ahora.",
+    "not_invited": "Solo quien fue invitado puede usar esta app. Pide a quien la cuida que agregue tu correo.",
+    "accounts_full": "Esta app no tiene más lugar para personas nuevas por ahora.",
+    "not_allowed": "Tu cuenta no puede entrar en esta app por ahora. Habla con quien la cuida."
   }
 }

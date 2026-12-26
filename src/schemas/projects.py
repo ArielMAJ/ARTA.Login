@@ -5,6 +5,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.configs.projects import WhoEnters, WhoRegisters
+
 Text = Annotated[str, Field(max_length=300)]
 By = Annotated[str, Field(max_length=60)]
 """`arta:` and the public id of the ARTA account that is changing something"""
@@ -28,12 +30,26 @@ class ProjectIn(ByIn):
     url: Text
 
 
+class Access(_Given):
+    """Who can have an account, who can log in, and how many"""
+
+    who_registers: WhoRegisters = WhoRegisters.EVERYONE
+    who_enters: WhoEnters = WhoEnters.EVERYONE
+    emails: Annotated[
+        list[Annotated[str, Field(max_length=300)]], Field(max_length=1000)
+    ] = []
+    max_accounts: int | None = None
+    max_online: int | None = None
+
+
 class ProjectChange(ByIn):
     name: Text
     url: Text
     methods: Annotated[list[Annotated[str, Field(max_length=20)]], Field(max_length=10)]
     redirects: Annotated[list[Text], Field(max_length=20)]
     login_url: Text = ""
+    access: Access | None = None
+    """Stays as it is when it is missing, as from an older backoffice"""
 
 
 class KeyOut(BaseModel):
@@ -55,6 +71,10 @@ class ProjectOut(BaseModel):
     """The types of login that work, for now"""
     redirects: list[str]
     login_url: str
+    access: Access
+    accounts: int
+    online: int
+    """People with a login that works now"""
     keys: list[KeyOut]
 
 

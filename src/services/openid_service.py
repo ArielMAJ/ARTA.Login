@@ -24,7 +24,11 @@ from src.configs.projects import LoginMethod, hash_key
 from src.database.models.apps import App
 from src.database.models.openid import Consent
 from src.database.models.users import User
-from src.exceptions.http_exceptions import SessionsUnavailableException
+from src.exceptions.http_exceptions import (
+    NotLetInException,
+    SessionsUnavailableException,
+)
+from src.services.access_service import AccessService
 from src.services.signing_service import SigningService
 from src.utils import redis_client
 
@@ -142,6 +146,23 @@ class OpenIdService:
     @staticmethod
     async def has_consent(user: User, flow: Flow) -> bool:
         return bool(await Consent.get(user_id=user.id, app_id=flow.app_id))
+
+    @staticmethod
+    async def why_not(user: User, flow: Flow) -> str:
+        """
+        What stops this person from going to the app, or nothing. An app with accounts here
+        asks when it opens one, since who already has an account isn't new.
+        """
+        project = (await App.get_by_id(flow.app_id)).as_project()
+        if LoginMethod.PASSWORD in project.login_methods:
+            return ""
+        try:
+            AccessService.require_enter(project, user.email)
+            if not await OpenIdService.has_consent(user, flow):
+                await AccessService.require_register(project, user.email)
+        except NotLetInException as error:
+            return error.detail[0]["type"]
+        return ""
 
     @staticmethod
     async def remember_consent(user: User, flow: Flow) -> None:

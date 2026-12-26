@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
 from src.configs.envs import Config
-from src.configs.projects import LoginMethod
+from src.configs.projects import LoginMethod, WhoEnters, WhoRegisters
 from src.database.models.users import User
 from src.exceptions.http_exceptions import CredentialsException
 from src.schemas.auth import (
@@ -16,6 +16,7 @@ from src.schemas.auth import (
     Token,
     VerifyTokenResponse,
 )
+from src.services.access_service import AccessService
 from src.services.auth import AuthService, Login
 from src.services.email_link_service import EmailLinkService
 from src.services.session_service import SessionService
@@ -54,16 +55,24 @@ async def login_for_access_token(
 )
 async def get_login_methods(project: CurrentProject) -> LoginMethodsOut:
     """The types of login that the app shows, as an admin can change them."""
-    site = Config.ARTA_SITE_URL
-    if not (site and project.app_id):
-        return LoginMethodsOut(methods=project.login_methods)
-    places = {
-        LoginMethod.ARTA: "/oauth/authorize",
-        LoginMethod.GOOGLE: "/external/google",
-        LoginMethod.APPLE: "/external/apple",
-    }
+    registration = None
+    if project.who_registers is not WhoRegisters.EVERYONE:
+        registration = project.who_registers.value
+    elif project.who_enters is WhoEnters.LIST:
+        # Who can't log in can't create an account either
+        registration = "list"
+    if registration != "nobody" and await AccessService.is_full(project):
+        registration = "full"
+    site, places = Config.ARTA_SITE_URL, {}
+    if site and project.app_id:
+        places = {
+            LoginMethod.ARTA: "/oauth/authorize",
+            LoginMethod.GOOGLE: "/external/google",
+            LoginMethod.APPLE: "/external/apple",
+        }
     return LoginMethodsOut(
         methods=project.login_methods,
+        registration=registration,
         **{
             method.value: PlaceToLogIn(authorize_url=site + path, client_id=project.id)
             for method, path in places.items()
