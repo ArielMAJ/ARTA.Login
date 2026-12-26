@@ -121,6 +121,8 @@ class Config:
     NOTIFICATIONS: NotificationsConfig = NotificationsConfig()
     AUTH: AuthConfig = AuthConfig()
     PROVIDERS: ProvidersConfig = ProvidersConfig()
+    EMAIL_WAIT_SECONDS: int = int(os.getenv("EMAIL_WAIT_SECONDS") or 60)
+    """Between two emails of the same kind that someone asks for. 0 doesn't wait"""
     SITE_URL: str = os.getenv("SITE_URL", "").rstrip("/")
     """Address of the pages of the ARTA account. With it, only they run, without the API"""
     ARTA_SITE_URL: str = os.getenv("ARTA_SITE_URL", "").rstrip("/")

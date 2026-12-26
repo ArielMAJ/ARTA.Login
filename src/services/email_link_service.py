@@ -23,6 +23,7 @@ from src.exceptions.http_exceptions import (
 )
 from src.services.notification_service import NotificationService
 from src.utils.auth_util import get_password_hash
+from src.utils.rate_limits import CONFIRMATION, RESET, begin_wait, end_wait
 
 Purpose = Literal["confirm", "reset"]
 
@@ -48,7 +49,11 @@ class EmailLinkService:
         cls._require_emails(project)
         if user.is_email_confirmed:
             return
-        await cls._send_link(project, user, "confirm", language, flow_id)
+        try:
+            await cls._send_link(project, user, "confirm", language, flow_id)
+        except EmailNotSentException:
+            await end_wait(CONFIRMATION, str(user.id))
+            raise
 
     @classmethod
     async def welcome(cls, project: Project, user: User, flow_id: str = "") -> None:
@@ -56,6 +61,7 @@ class EmailLinkService:
         The first email of a new account, which exists even if it fails. Then whoever
         shows the account says it, and the person can ask for another one.
         """
+        await begin_wait(CONFIRMATION, str(user.id))
         try:
             await cls.send_confirmation(project, user, flow_id=flow_id)
             user.is_email_sent = True
@@ -83,7 +89,11 @@ class EmailLinkService:
         """
         cls._require_emails(project)
         started = time.monotonic()
-        await NotificationService.require_working()
+        try:
+            await NotificationService.require_working()
+        except EmailNotSentException:
+            await end_wait(RESET, f"{project.id} {email}")
+            raise
         user = await User.get_by_email(email, project.app_id)
         if user and user.can_enter:
             try:

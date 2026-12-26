@@ -14,7 +14,7 @@ from src.services.auth import Login
 from src.services.openid_service import SCOPES, Flow, OpenIdService, Refused
 from src.services.signing_service import ALGORITHM, SigningService
 from src.site.pages import IS_SECURE, cookie_name, render
-from src.site.session import login_of
+from src.site.session import login_of, wait_of
 from src.utils.rate_limits import OPENID, WRONG_KEYS, address_of
 
 router = APIRouter()
@@ -166,7 +166,8 @@ async def advance(
         if "none" in flow.prompt:
             return await _refuse(flow_id, flow, error)
         user = login.user if login else None
-        return render(request, step, user=user, flow=flow, flow_id=flow_id)
+        wait = await wait_of(user) if step == "unconfirmed" else 0
+        return render(request, step, user=user, flow=flow, flow_id=flow_id, wait=wait)
     if agreed:
         await OpenIdService.remember_consent(login.user, flow)
     try:

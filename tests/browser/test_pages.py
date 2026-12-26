@@ -38,6 +38,18 @@ def test_sign_up_confirm_and_log_out(open_page, link, email, size):
     expect(page).to_have_url(re.compile("/login$"))
 
 
+def test_a_minute_before_another_email(open_page, email):
+    page = open_page()
+    page.clock.install()
+    sign_up(page, email)
+    button = page.get_by_role("button", name="Resend")
+    expect(button).to_be_disabled()
+    expect(button).to_have_text(re.compile(r"^Resend \((1:00|0:5\d)\)$"))
+    page.clock.fast_forward(61_000)
+    expect(button).to_be_enabled()
+    expect(button).to_have_text("Resend")
+
+
 def test_a_new_account_whose_email_was_not_sent(open_page, link, email):
     Mailbox.refused.add(email)
     page = open_page()
