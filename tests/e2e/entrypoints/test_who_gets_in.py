@@ -115,6 +115,22 @@ async def test_how_many_at_the_same_time(office, shop, email):
     assert (await shop.ask("GET", "/user/me", token)).status_code == 200
 
 
+async def test_who_leaves_the_list_gives_the_place_back(office, shop, email):
+    old, invited = "old" + email, "invited" + email
+    for one in (old, invited):
+        await shop.register(one)
+    token = await shop.token(old)
+    await rule(office, who_enters="list", emails=[invited], max_online=1)
+    assert (await found(office))["online"] == 0
+    # Trying to go on with the old login doesn't take it again
+    assert (await shop.ask("GET", "/user/me", token)).status_code == 401
+    assert (await shop.log_in(invited)).status_code == 200
+    # Who stays in the list keeps it
+    await rule(office, who_enters="list", emails=[invited, old], max_online=1)
+    assert (await found(office))["online"] == 1
+    assert why(await shop.log_in(old)) == "too_many_people"
+
+
 async def test_the_limits_of_an_app_are_not_of_the_others(office, shop, apps, email):
     one, _ = apps
     await rule(office, who_registers="nobody", max_online=1)

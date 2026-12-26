@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi_async_sqlalchemy import db
 
-from src.configs.projects import LoginMethod
+from src.configs.projects import LoginMethod, WhoEnters
 from src.database.models.app_changes import AppChange
 from src.database.models.apps import App, AppKey
 from src.database.models.users import User
@@ -99,6 +99,7 @@ class ProjectService:
         if any(getattr(app, name) != value for name, value in access.items()):
             await app.update(**access)
             await _remember(app, new.by, "access")
+            await _give_places_back(app)
 
     @staticmethod
     async def turn(app: App, is_active: bool, by: str) -> None:
@@ -142,6 +143,17 @@ class ProjectService:
             )
             for change in newest
         ]
+
+
+async def _give_places_back(app: App) -> None:
+    """Who left the list doesn't take the place of who is in it."""
+    project = app.as_project()
+    if project.who_enters is WhoEnters.EVERYONE:
+        return
+    ids = await SessionService.who_is_online(project)
+    people = await User.get_all(User.id.in_(ids)) if ids else []
+    left = [one.id for one in people if not AccessService.can_enter(project, one.email)]
+    await SessionService.give_places_back(project, left)
 
 
 def _checked(new: Access) -> dict:

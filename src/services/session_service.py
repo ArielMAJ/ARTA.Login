@@ -118,6 +118,17 @@ class SessionService:
         )
 
     @staticmethod
+    async def who_is_online(project: Project) -> list[int]:
+        found = await _ask(lambda redis: redis.zrange(_online(project), 0, -1))
+        return [int(user_id) for user_id in found]
+
+    @staticmethod
+    async def give_places_back(project: Project, user_ids: list[int]) -> None:
+        """Of people whose login doesn't open the app anymore."""
+        if user_ids:
+            await _ask(lambda redis: redis.zrem(_online(project), *user_ids))
+
+    @staticmethod
     async def is_available() -> bool:
         try:
             return bool(await _ask(lambda redis: redis.ping()))
