@@ -2,6 +2,9 @@
 {% if text %}<p class="notice bad" role="alert">{{ text }}</p>{% endif %}
 {% endmacro %}
 
+{# The script counts them. Without it, the server is who refuses #}
+{% macro wait(seconds) %}{% if seconds %} data-wait="{{ seconds }}"{% endif %}{% endmacro %}
+
 {% macro flow_field(flow_id) %}
 {% if flow_id %}<input type="hidden" name="flow" value="{{ flow_id }}">{% endif %}
 {% endmacro %}

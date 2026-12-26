@@ -252,6 +252,62 @@ async def test_accounts_work_when_the_email_fails(client, outbox):
     assert (await confirm(client, token)).status_code == 204
 
 
+@pytest.fixture
+def waits(monkeypatch):
+    monkeypatch.setattr(Config, "EMAIL_WAIT_SECONDS", 60)
+
+
+async def test_a_minute_between_two_confirmations(client, outbox, waits):
+    session = await log_in(client, await register(client))
+    # The first one was the one of the new account
+    for _ in range(7):
+        early = await client.post("/auth/email-confirmation", headers=session)
+        assert early.status_code == 429
+        assert early.json()["detail"][0]["type"] == "email_too_soon"
+        assert 50 < int(early.headers["Retry-After"]) <= 60
+    assert len(outbox.emails) == 1
+    # Pressing too early didn't spend the ones of the hour
+    user_id = (await client.get("/user/me", headers=session)).json()["id"]
+    await rate_limits.end_wait(rate_limits.CONFIRMATION, str(user_id))
+    again = await client.post("/auth/email-confirmation", headers=session)
+    assert again.status_code == 204 and len(outbox.emails) == 2
+
+
+async def test_no_wait_after_an_email_that_failed(client, outbox, waits):
+    outbox.status = 502
+    session = await log_in(client, await register(client))
+    for _ in range(2):
+        failed = await client.post("/auth/email-confirmation", headers=session)
+        assert failed.status_code == 503
+    outbox.status = 200
+    sent = await client.post("/auth/email-confirmation", headers=session)
+    assert sent.status_code == 204
+    early = await client.post("/auth/email-confirmation", headers=session)
+    assert early.status_code == 429
+
+
+async def test_a_minute_between_two_new_passwords(client, outbox, waits):
+    email = await register(client)
+    # The one about the new account is another kind. And it says the same with no account
+    for one in (email, "nobody-" + email):
+        assert (await ask_reset(client, one)).status_code == 204
+        early = await ask_reset(client, one)
+        assert early.status_code == 429
+        assert early.json()["detail"][0]["type"] == "email_too_soon"
+    assert len(outbox.emails) == 2
+
+
+async def test_no_wait_for_a_new_password_while_the_emails_are_down(
+    client, outbox, waits
+):
+    email = await register(client)
+    outbox.is_down = True
+    for _ in range(2):
+        assert (await ask_reset(client, email)).status_code == 503
+    outbox.is_down = False
+    assert (await ask_reset(client, email)).status_code == 204
+
+
 async def test_registering_without_an_email(client, outbox):
     session = await log_in(client, await register(client, send_email=False))
     assert outbox.emails == []

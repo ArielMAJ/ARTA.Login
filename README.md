@@ -223,7 +223,7 @@ The token says who the person is, and Redis (`REDIS_URL`) says in every request 
 
 - When it ended because of a new one, the answer is a 401 with `"type": "replaced"`, so that the app can say why.
 - `POST /auth/logout` ends it. A new password, a new email and deleting the account end the logins of every project.
-- Redis also counts the tries, so the limits are the same for any number of instances. This service keeps nothing between requests.
+- Redis also counts the tries, so the limits are the same for any number of instances. Between two emails of the same kind that someone asks for there is at least one minute (`EMAIL_WAIT_SECONDS`), except when the last one could not be sent. The answer is a 429 with `"type": "email_too_soon"` and `Retry-After`. This service keeps nothing between requests.
 - Without Redis nobody gets in (503). `GET /ready` says if it works, so check it after connecting one. On a server, use one with TLS (`rediss://`).
 
 ## Emails

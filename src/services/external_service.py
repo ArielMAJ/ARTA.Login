@@ -52,7 +52,7 @@ from src.services.openid_service import (
 from src.services.provider_service import Someone
 from src.utils.auth_util import NO_PASSWORD, verify_password_of
 from src.utils.enums import UserTypeEnum
-from src.utils.rate_limits import LINK_CODE, LOGIN
+from src.utils.rate_limits import LINK_CODE, LOGIN, ask_email, end_wait
 
 TICKET_SECONDS = 10 * 60
 CODE_TRIES = 5
@@ -350,7 +350,8 @@ class ExternalService:
         _, user = await self._waiting(ticket)
         if not NotificationService.settings_of(self.project):
             raise EmailsNotAvailableException()
-        await LINK_CODE.consume(f"{self.project.id} {user.email}")
+        who = f"{self.project.id} {user.email}"
+        await ask_email(LINK_CODE, who)
         code = f"{secrets.randbelow(10**6):06}"
         key, text = place("link-code", ticket), _hash(ticket, code)
 
@@ -364,16 +365,20 @@ class ExternalService:
                 pipe.execute()
 
         await ask(keep)
-        await NotificationService.send(
-            self.project,
-            "login-code",
-            user.email,
-            user.name,
-            None,
-            TICKET_SECONDS // 60,
-            user.language,
-            code=code,
-        )
+        try:
+            await NotificationService.send(
+                self.project,
+                "login-code",
+                user.email,
+                user.name,
+                None,
+                TICKET_SECONDS // 60,
+                user.language,
+                code=code,
+            )
+        except EmailNotSentException:
+            await end_wait(LINK_CODE, who)
+            raise
 
     async def connect_with_code(self, ticket: str, code: str) -> User:
         _, user = await self._waiting(ticket)

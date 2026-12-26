@@ -114,6 +114,23 @@
     }));
   }
 
+  // How long until another email can be asked for
+  for (const button of document.querySelectorAll("button[data-wait]")) {
+    const label = button.textContent;
+    const until = Date.now() + Number(button.dataset.wait) * 1000;
+    const count = () => {
+      const left = Math.ceil((until - Date.now()) / 1000);
+      button.disabled = left > 0;
+      button.textContent =
+        left > 0
+          ? `${label} (${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")})`
+          : label;
+      if (left <= 0) clearInterval(timer);
+    };
+    const timer = setInterval(count, 500);
+    count();
+  }
+
   // One press sends a form once
   for (const form of document.forms) {
     form.addEventListener("submit", (event) => {

@@ -23,7 +23,7 @@ from src.services.session_service import SessionService
 from src.utils.enums import UserPermissionsEnum
 from src.utils.languages import CurrentLanguage
 from src.utils.projects import CurrentProject, OwnLoginProject
-from src.utils.rate_limits import CONFIRMATION, LOGIN, RESET
+from src.utils.rate_limits import CONFIRMATION, LOGIN, RESET, ask_email
 
 router = APIRouter()
 
@@ -116,7 +116,7 @@ async def send_email_confirmation(
     language: CurrentLanguage,
 ) -> None:
     """Sends another link to confirm the email. The previous one stops working."""
-    await CONFIRMATION.consume(str(user.id))
+    await ask_email(CONFIRMATION, str(user.id))
     await EmailLinkService.send_confirmation(project, user, language)
 
 
@@ -133,7 +133,7 @@ async def request_password_reset(
     Sends a link to choose a new password. The answer is the same whether or not there
     is an account with this email.
     """
-    await RESET.consume(f"{project.id} {request.email}")
+    await ask_email(RESET, f"{project.id} {request.email}")
     await EmailLinkService.request_reset(project, request.email, language)
 
 

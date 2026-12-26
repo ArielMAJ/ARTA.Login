@@ -126,6 +126,7 @@ input {
 .main:not(main):hover { background: var(--accent-strong); }
 button:active, .main:not(main):active { transform: scale(0.98); }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
+button[data-wait] { font-variant-numeric: tabular-nums; transition: opacity 0.3s; }
 .sending .main::after {
   content: "";
   position: absolute;

@@ -142,6 +142,22 @@ class EmailNotSentException(HTTPException):
         )
 
 
+class EmailTooSoonException(HTTPException):
+    """The same text of the other limits, which the apps already know."""
+
+    def __init__(self, seconds: int):
+        super().__init__(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=[
+                {
+                    "type": "email_too_soon",
+                    "msg": f"Too many requests. Wait {seconds} seconds.",
+                }
+            ],
+            headers={"Retry-After": str(seconds)},
+        )
+
+
 class NoEmailException(HTTPException):
     def __init__(self):
         super().__init__(

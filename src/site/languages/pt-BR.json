@@ -157,6 +157,7 @@
     "password": "Use de 8 a 128 caracteres, com uma letra, um número e um símbolo. Senhas comuns não são aceitas.",
     "link": "Este link expirou ou já foi utilizado. Solicite um novo.",
     "too_many": "Muitas tentativas. Tente mais tarde.",
+    "too_soon": "Aguarde um minuto para solicitar outro e-mail.",
     "unavailable": "O serviço está temporariamente indisponível. Tente mais tarde.",
     "origin": "Este formulário expirou. Tente novamente.",
     "app": "Esta aplicação não está configurada corretamente para usar a conta ARTA. Contate o administrador.",
