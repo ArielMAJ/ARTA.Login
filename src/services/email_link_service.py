@@ -14,6 +14,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from src.configs.projects import Project
 from src.database.models.email_tokens import EmailToken
+from src.database.models.identities import Identity
 from src.database.models.users import User
 from src.exceptions.http_exceptions import (
     EmailNotSentException,
@@ -106,6 +107,11 @@ class EmailLinkService:
             raise InvalidLinkException()
         email, name = user.email, user.name
         language = language or user.language
+        if user.has_password and not user.is_email_confirmed:
+            # Whoever made the account before its owner could have left another way in
+            await db.session.execute(
+                delete(Identity).where(Identity.user_id == user_id)
+            )
         await db.session.execute(
             update(User)
             .where(User.id == user_id)

@@ -181,6 +181,32 @@ class OnlyLoginException(HTTPException):
         )
 
 
+class AnotherPersonException(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=[
+                {
+                    "type": "another_account",
+                    "msg": "That login doesn't open the account that has this email.",
+                }
+            ],
+        )
+
+
+class CodeOverException(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=[
+                {
+                    "type": "code_over",
+                    "msg": "This code doesn't work anymore. Ask for another one.",
+                }
+            ],
+        )
+
+
 class NotLetInException(HTTPException):
     """The app doesn't take new accounts, or this person, for now. The type says why."""
 

@@ -85,6 +85,8 @@ PASSWORD = RateLimit(10, 15 * 60, name="password")
 """One person writing the current password to change the account"""
 RESET = RateLimit(5, 60 * 60, name="reset")
 """Asking to reset the password of one email, with or without an account"""
+LINK_CODE = RateLimit(5, 60 * 60, name="link-code")
+"""Codes sent to the email of one account, to connect it to another one"""
 CONFIRMATION = RateLimit(5, 60 * 60, name="confirmation")
 """One person asking for another link to confirm the email"""
 SITE_TRIES = RateLimit(60, 15 * 60, name="site-tries")
