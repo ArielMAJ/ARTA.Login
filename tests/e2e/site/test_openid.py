@@ -213,6 +213,19 @@ async def test_a_new_person_confirms_the_email_and_goes_back(
     assert (await app.exchange(server, code)).status_code == 200
 
 
+async def test_a_new_person_without_the_email_stays_in_the_app(
+    apps, browser, outbox, email
+):
+    outbox.status = 502
+    flow = flow_in((await apps[0].ask(browser)).text)
+    form = {"name": "Ana Souza", "email": email, "password": PASSWORD, "flow": flow}
+    page = await browser.post("/signup", data=form)
+    assert "could not be sent" in page.text and "To continue to One" in page.text
+    outbox.status = 200
+    sent = await browser.post("/send-confirmation", data={"flow": flow_in(page.text)})
+    assert "Email sent" in sent.text and outbox.emails[-1]["link"].endswith(flow)
+
+
 async def test_saying_no(apps, person):
     app, _ = apps
     flow = flow_in((await app.ask(person)).text)

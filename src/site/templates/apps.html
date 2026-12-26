@@ -24,7 +24,7 @@
 <p class="notice good" role="status">{{ t.sent_again }}</p>
 {% elif not user.is_email_confirmed %}
 <form method="post" action="/send-confirmation" class="notice">
-  <span>{{ t.not_confirmed.format(email=user.email) }}</span>
+  <span>{{ (t.not_confirmed_unsent if error else t.not_confirmed).format(email=user.email) }}</span>
   <button class="quiet">{{ t.send_again }}</button>
 </form>
 {% endif %}

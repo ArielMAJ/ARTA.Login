@@ -20,6 +20,9 @@ class User(ModelBase):
         Index("uq_users_email_app", "email", text("coalesce(app_id, 0)"), unique=True),
     )
 
+    is_email_sent = None
+    """Only while it is created, and not saved: if the first email went out"""
+
     app_id: Mapped[Union[int, None]] = mapped_column(
         ForeignKey("apps.id"), nullable=True, index=True
     )

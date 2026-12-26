@@ -62,7 +62,8 @@ async def create(
 ) -> ExternalOpened:
     user = await ExternalService(project).create(given.ticket, given.send_email)
     await SignupService.tell(project, user, visitor)
-    return await _enter(project, user)
+    answer = await _enter(project, user)
+    return answer.model_copy(update={"is_email_sent": user.is_email_sent})
 
 
 @router.post("/code", status_code=status.HTTP_204_NO_CONTENT)

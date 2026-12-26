@@ -109,11 +109,15 @@ class InvalidLinkException(HTTPException):
         )
 
 
+EMAIL_NOT_SENT = "email_not_sent"
+"""For the apps to say it, instead of a problem with the login"""
+
+
 class EmailsNotAvailableException(HTTPException):
     def __init__(self):
         super().__init__(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=[{"msg": "This system can't send emails."}],
+            detail=[{"type": EMAIL_NOT_SENT, "msg": "This system can't send emails."}],
         )
 
 
@@ -127,11 +131,12 @@ class EmailNotSentException(HTTPException):
             ),
             detail=[
                 {
+                    "type": EMAIL_NOT_SENT,
                     "msg": (
                         "Too many emails were sent. Try again later."
                         if too_many
                         else "The email could not be sent. Try again soon."
-                    )
+                    ),
                 }
             ],
         )

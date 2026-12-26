@@ -297,10 +297,7 @@ class ExternalService:
         logger.info(f"Account created with {kept['provider']}: {user.id=}")
         emails = NotificationService.settings_of(self.project)
         if emails and send_email and not user.is_email_confirmed:
-            try:
-                await EmailLinkService.send_confirmation(self.project, user)
-            except EmailNotSentException:
-                pass  # The account exists, and can ask for another email
+            await EmailLinkService.welcome(self.project, user)
         return user
 
     async def _waiting(self, ticket: str) -> tuple[dict[str, Any], User]:
