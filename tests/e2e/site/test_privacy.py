@@ -30,7 +30,7 @@ async def test_the_page_about_privacy(open_browser, monkeypatch):
 
 
 async def test_deleting_the_account(browser, open_browser, email):
-    assert "Log in first" in (await browser.get("/delete-account")).text
+    assert "Log in to verify" in (await browser.get("/delete-account")).text
     form = {"password": PASSWORD}
     there = (await browser.post("/delete-account", data=form)).headers["location"]
     assert there == "/login"

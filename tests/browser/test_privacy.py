@@ -10,8 +10,8 @@ from tests.browser.test_pages import PASSWORD, sign_up
 def delete_account(page):
     page.goto("/privacy")
     page.get_by_role("link", name="Delete account").click()
-    page.get_by_label("Your password").fill(PASSWORD)
-    page.get_by_role("button", name="Delete my account forever").click()
+    page.get_by_label("Current password").fill(PASSWORD)
+    page.get_by_role("button", name="Permanently delete my account").click()
     expect(page.get_by_text("Your account was deleted")).to_be_visible()
 
 

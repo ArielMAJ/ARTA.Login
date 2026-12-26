@@ -14,25 +14,25 @@ PAGES = ("/login", "/signup", "/forgot-password", "/reset-password", "/confirm-e
 
 def sign_up(page, email):
     page.goto("/signup")
-    page.get_by_label("Name and surname").fill("Ana Souza")
+    page.get_by_label("Full name").fill("Ana Souza")
     page.get_by_label("Email").fill(email)
     page.get_by_label("Password", exact=True).fill(PASSWORD)
     page.get_by_role("button", name="Create account").click()
-    expect(page.get_by_role("heading", name="Your apps")).to_be_visible()
+    expect(page.get_by_role("heading", name="Your applications")).to_be_visible()
 
 
 @pytest.mark.parametrize("size", [PHONE, COMPUTER], ids=["phone", "computer"])
 def test_sign_up_confirm_and_log_out(open_page, link, email, size):
     page = open_page(size)
     sign_up(page, email)
-    expect(page.get_by_text("isn't confirmed yet")).to_be_visible()
+    expect(page.get_by_text("has not been confirmed")).to_be_visible()
 
     page.goto(link("confirm-email", email))
     assert "token" not in page.url
     page.get_by_role("button", name="Confirm email").click()
     expect(page.get_by_role("heading", name="Your email is confirmed")).to_be_visible()
     page.get_by_role("link", name="Continue").click()
-    expect(page.get_by_text("isn't confirmed yet")).to_have_count(0)
+    expect(page.get_by_text("has not been confirmed")).to_have_count(0)
 
     page.get_by_role("button", name="Log out").click()
     expect(page).to_have_url(re.compile("/login$"))
@@ -45,24 +45,24 @@ def test_reset_the_password_and_change_the_language_midway(open_page, link, emai
     page.get_by_role("link", name="Forgot your password?").click()
     page.get_by_label("Email").fill(email)
     page.get_by_role("button", name="Send link").click()
-    expect(page.get_by_role("heading", name="Look at your email")).to_be_visible()
+    expect(page.get_by_role("heading", name="Check your email")).to_be_visible()
 
     page.goto(link("reset-password", email))
     page.locator(".languages summary").click()
     page.get_by_role("button", name="Português").click()
     page.get_by_label("Nova senha").fill(NEW_PASSWORD)
-    page.get_by_role("button", name="Trocar senha").click()
-    expect(page.get_by_role("status")).to_contain_text("Sua senha foi trocada")
+    page.get_by_role("button", name="Alterar senha").click()
+    expect(page.get_by_role("status")).to_contain_text("Sua senha foi alterada")
     page.get_by_label("E-mail").fill(email)
     page.get_by_label("Senha", exact=True).fill(NEW_PASSWORD)
     page.get_by_role("button", name="Entrar").click()
-    expect(page.get_by_role("heading", name="Seus apps")).to_be_visible()
+    expect(page.get_by_role("heading", name="Suas aplicações")).to_be_visible()
 
 
 def test_a_link_without_its_token(open_page):
     page = open_page()
     page.goto("/confirm-email")
-    expect(page.get_by_role("alert")).to_contain_text("already used or is too old")
+    expect(page.get_by_role("alert")).to_contain_text("has expired or was already used")
     expect(page.get_by_role("button", name="Confirm email")).to_be_disabled()
 
 
@@ -74,7 +74,7 @@ def test_a_wrong_password_keeps_the_email(open_page, email):
     page.get_by_role("button", name="Show").click()
     expect(page.get_by_label("Password", exact=True)).to_have_attribute("type", "text")
     page.get_by_role("button", name="Log in").click()
-    expect(page.get_by_role("alert")).to_contain_text("is wrong")
+    expect(page.get_by_role("alert")).to_contain_text("Invalid email or password")
     expect(page.get_by_label("Email")).to_have_value(email)
 
 
@@ -121,7 +121,7 @@ def test_light_and_dark(open_page):
     page.reload()
     assert mode(page) == "dark"
     page.locator(".languages summary").click()
-    page.get_by_role("button", name="Same mode as the device").click()
+    page.get_by_role("button", name="Use device setting").click()
     expect(page.locator("#automatic")).to_have_attribute("aria-pressed", "true")
     page.emulate_media(color_scheme="light")
     expect(page.locator("html")).to_have_attribute("data-theme", "light")

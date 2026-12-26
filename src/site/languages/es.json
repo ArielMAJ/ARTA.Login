@@ -1,158 +1,158 @@
 {
   "language": "Español",
-  "tagline": "Una cuenta para todas las apps de ARTA",
+  "tagline": "Una cuenta para todas las aplicaciones de ARTA",
   "login": "Entrar",
   "signup": "Crear cuenta",
   "email": "Correo",
   "password": "Contraseña",
   "new_password": "Nueva contraseña",
-  "name": "Nombre y apellido",
-  "password_rule": "Usa al menos 8 caracteres, con una letra, un número y un símbolo.",
+  "name": "Nombre completo",
+  "password_rule": "Mínimo de 8 caracteres, con una letra, un número y un símbolo.",
   "show": "Mostrar",
   "hide": "Ocultar",
-  "forgot": "¿Olvidaste tu contraseña?",
-  "no_account": "¿Primera vez aquí?",
-  "has_account": "¿Ya tienes una cuenta?",
-  "forgot_title": "¿Olvidaste tu contraseña?",
-  "forgot_text": "Te enviamos un enlace para elegir una nueva.",
+  "forgot": "¿Olvidó su contraseña?",
+  "no_account": "¿Aún no tiene una cuenta?",
+  "has_account": "¿Ya tiene una cuenta?",
+  "forgot_title": "¿Olvidó su contraseña?",
+  "forgot_text": "Recibirá un enlace para definir una nueva contraseña.",
   "send_link": "Enviar enlace",
-  "sent_title": "Mira tu correo",
-  "sent_text": "Si esta dirección tiene una cuenta, un enlace está en camino. Funciona una vez, durante 1 hora. Mira también la carpeta de spam.",
-  "reset_title": "Elige una nueva contraseña",
+  "sent_title": "Revise su correo",
+  "sent_text": "Si esta dirección está registrada, recibirá un enlace en breve. Es válido durante 1 hora y para un solo uso. Revise también la carpeta de spam.",
+  "reset_title": "Defina una nueva contraseña",
   "reset": "Cambiar contraseña",
-  "reset_done": "Tu contraseña cambió. Entra con la nueva.",
-  "confirm_title": "Confirma tu correo",
-  "confirm_text": "Pulsa el botón para confirmar que esta dirección es tuya.",
+  "reset_done": "Su contraseña fue cambiada. Inicie sesión con la nueva contraseña.",
+  "confirm_title": "Confirme su correo",
+  "confirm_text": "Confirme que esta dirección de correo le pertenece.",
   "confirm": "Confirmar correo",
-  "confirmed_title": "Tu correo está confirmado",
-  "confirmed_text": "Ya puedes usar tu cuenta ARTA.",
+  "confirmed_title": "Su correo fue confirmado",
+  "confirmed_text": "Su cuenta ARTA está lista para usar.",
   "continue": "Continuar",
-  "back": "Volver a entrar",
-  "apps_title": "Tus apps",
-  "apps_text": "Abre cualquiera con tu cuenta ARTA.",
-  "no_apps": "Ninguna app acepta la cuenta ARTA todavía. Aparecerán aquí en cuanto lo hagan.",
+  "back": "Volver al inicio de sesión",
+  "apps_title": "Sus aplicaciones",
+  "apps_text": "Aplicaciones disponibles con su cuenta ARTA.",
+  "no_apps": "Aún no hay aplicaciones disponibles.",
   "open": "Abrir",
-  "not_confirmed": "Tu correo todavía no está confirmado. Abre el enlace que enviamos a {email}.",
-  "send_again": "Enviar otra vez",
-  "sent_again": "Enviado. Mira tu correo, y también la carpeta de spam.",
+  "not_confirmed": "Su correo aún no fue confirmado. Use el enlace enviado a {email}.",
+  "send_again": "Reenviar",
+  "sent_again": "Correo enviado. Revise también la carpeta de spam.",
   "logout": "Salir",
   "theme": "Modo oscuro",
   "choose_language": "Idioma",
-  "needs_script": "Activa JavaScript en tu navegador para usar este enlace.",
-  "not_found_title": "Esta página no existe",
-  "not_found_text": "La dirección puede estar mal, o la página cambió.",
-  "home": "Ir al inicio",
-  "automatic": "Mismo modo del dispositivo",
-  "another_link": "Pedir otro enlace",
-  "problem_title": "Algo salió mal",
+  "needs_script": "Es necesario activar JavaScript en el navegador para usar este enlace.",
+  "not_found_title": "Página no encontrada",
+  "not_found_text": "La dirección es incorrecta o la página fue movida.",
+  "home": "Ir a la página de inicio",
+  "automatic": "Usar configuración del dispositivo",
+  "another_link": "Solicitar un nuevo enlace",
+  "problem_title": "No se pudo completar la solicitud",
   "going_to": "para continuar en {app}",
   "continue_to": "Continuar a {app}",
-  "consent_text": "{app} recibirá tu nombre y tu correo. Nunca ve tu contraseña.",
+  "consent_text": "{app} recibirá su nombre y correo. Su contraseña nunca se comparte.",
   "cancel": "Cancelar",
   "other_account": "Usar otra cuenta",
-  "confirm_first": "Abre el enlace que enviamos a {email}. Después continúas a {app}.",
-  "confirmed_already": "Ya lo confirmé",
+  "confirm_first": "Use el enlace enviado a {email} para continuar a {app}.",
+  "confirmed_already": "Ya confirmé mi correo",
   "privacy": "Privacidad",
-  "signup_privacy": "Qué guardamos sobre ti, y por qué:",
+  "signup_privacy": "Datos que conservamos y los motivos:",
   "delete": "Eliminar cuenta",
-  "deleted_title": "Tu cuenta fue eliminada",
-  "deleted_text": "Ya no tenemos tus datos. Puedes crear otra cuenta cuando quieras.",
-  "delete_text": "Esto elimina tu cuenta ARTA:",
-  "delete_data": "Tu nombre, correo, contraseña y las apps que autorizaste se eliminan ahora.",
-  "delete_apps": "Las apps en las que la usaste conservan lo que tienen. Pide a cada una que lo elimine, o hazlo antes en ellas.",
-  "delete_forever": "No se puede deshacer, y nadie puede recuperar la cuenta.",
-  "delete_forever_button": "Eliminar mi cuenta para siempre",
-  "delete_login": "Entra primero, para saber que la cuenta es tuya.",
-  "current_password": "Tu contraseña",
+  "deleted_title": "Su cuenta fue eliminada",
+  "deleted_text": "Sus datos fueron eliminados. Puede crear una nueva cuenta en cualquier momento.",
+  "delete_text": "La eliminación de su cuenta ARTA tiene los siguientes efectos:",
+  "delete_data": "Su nombre, correo, contraseña y permisos de aplicaciones se eliminan de inmediato.",
+  "delete_apps": "Las aplicaciones que usó conservan los datos que poseen. Solicite su eliminación a cada una o elimínelos en ellas antes.",
+  "delete_forever": "Esta acción es permanente y no se puede deshacer.",
+  "delete_forever_button": "Eliminar mi cuenta de forma permanente",
+  "delete_login": "Inicie sesión para verificar que esta cuenta le pertenece.",
+  "current_password": "Contraseña actual",
   "privacy_page": {
-    "intro": "La cuenta ARTA permite usar el mismo acceso en muchas apps. Guardamos solo lo que eso necesita. No vendemos datos, no mostramos anuncios y no te seguimos en otros sitios.",
+    "intro": "La cuenta ARTA ofrece un acceso único a varias aplicaciones. Conservamos solo los datos necesarios para esa finalidad. No vendemos datos, no mostramos anuncios y no lo rastreamos en otros sitios.",
     "parts": [
       {
-        "title": "Qué guardamos",
+        "title": "Datos que conservamos",
         "text": [],
         "list": [
-          "Tu nombre y correo, para saber quién eres y escribirte sobre tu cuenta.",
-          "Tu contraseña, transformada para que nadie pueda leerla, ni nosotros.",
-          "El idioma que usas, para las páginas y los correos.",
-          "Si confirmaste tu correo, cuándo creaste la cuenta, y a qué apps dejaste saber quién eres."
+          "Su nombre y correo, para identificarlo y comunicarnos con usted sobre su cuenta.",
+          "Su contraseña, en un formato protegido que nadie puede leer, incluidos nosotros.",
+          "Su idioma, para las páginas y los correos.",
+          "Si su correo fue confirmado, cuándo se creó su cuenta y qué aplicaciones autorizó a identificarlo."
         ]
       },
       {
-        "title": "Qué guardamos por poco tiempo",
+        "title": "Datos que conservamos temporalmente",
         "text": [],
         "list": [
-          "Tus accesos abiertos, hasta 8 horas.",
-          "Cuántas veces cada dirección de internet y correo intentó algo, hasta 1 hora, para impedir ataques. Allí la dirección y el correo no se pueden leer.",
-          "Los enlaces de los correos, 1 hora para elegir una contraseña y 24 horas para confirmar."
+          "Sus sesiones activas, hasta 8 horas.",
+          "La cantidad de intentos por dirección de internet y correo, hasta 1 hora, para impedir ataques. La dirección y el correo no se almacenan en formato legible.",
+          "Enlaces de correos: 1 hora para definir una contraseña y 24 horas para confirmar un correo."
         ]
       },
       {
         "title": "Google y Apple",
         "text": [],
         "list": [
-          "Cuando eliges uno de ellos en una app, nos dicen quién eres: un número que solo tiene sentido para nosotros, tu nombre y tu correo. Nunca vemos tu contraseña y no pedimos nada más.",
-          "Guardamos ese número con tu cuenta en esa app, para reconocerte la próxima vez. Se borra con la cuenta, o cuando la desconectas allí.",
-          "Saben que entraste en una app de ARTA, pero no en cuál."
+          "Cuando selecciona uno de ellos en una aplicación, recibimos un identificador que solo tiene significado para nosotros, su nombre y su correo. Nunca recibimos su contraseña y no solicitamos otros datos.",
+          "Conservamos ese identificador con su cuenta en esa aplicación, para reconocerlo en su próximo acceso. Se elimina con la cuenta o cuando desconecta el acceso en ella.",
+          "Ellos saben que accedió a una aplicación de ARTA, pero no a cuál."
         ]
       },
       {
-        "title": "En tu navegador",
+        "title": "En su navegador",
         "text": [
-          "Solo usamos cookies que el sitio necesita: una para tu acceso, una para el idioma que elegiste, y una mientras una app espera que entres. La elección de claro u oscuro queda en tu navegador."
+          "Usamos solo cookies estrictamente necesarias: una para su sesión, una para su idioma y una mientras una aplicación espera su acceso. La preferencia de modo claro u oscuro se almacena en su navegador."
         ],
         "list": []
       },
       {
-        "title": "Quién más lo ve",
+        "title": "Quién tiene acceso",
         "text": [
-          "Una app solo recibe tu nombre, correo e idioma después de que lo permites. Lo que hace con ellos está en su propia página de privacidad.",
-          "Otras empresas alojan el sitio, su base de datos y los correos por nosotros. Solo tratan los datos para eso, y pueden hacerlo fuera de tu país. La que aloja el sitio también registra los accesos, con la dirección de internet, por seguridad.",
-          "Si administras las apps aquí, tu correo queda junto a lo que cambiaste hasta que tu cuenta se elimine."
+          "Una aplicación recibe su nombre, correo e idioma solo después de su autorización. El uso de esos datos se describe en su propia política de privacidad.",
+          "Otras empresas alojan nuestro sitio, base de datos y correos. Tratan los datos exclusivamente para esa finalidad y pueden hacerlo fuera de su país. La que aloja el sitio también registra los accesos, incluida la dirección de internet, por seguridad.",
+          "Si administra aplicaciones aquí, su correo permanece asociado a sus cambios hasta la eliminación de su cuenta."
         ],
         "list": []
       },
       {
-        "title": "Por cuánto tiempo",
+        "title": "Plazo de conservación",
         "text": [
-          "Hasta que elimines tu cuenta, lo que puedes hacer aquí en cualquier momento. Las copias de seguridad de la base de datos tardan unos días más en desaparecer."
+          "Hasta la eliminación de su cuenta, que puede realizar aquí en cualquier momento. Las copias de seguridad de la base de datos se eliminan unos días después."
         ],
         "list": []
       },
       {
-        "title": "Tus derechos",
+        "title": "Sus derechos",
         "text": [
-          "Puedes pedir una copia de tus datos, una corrección, o que se eliminen, como en la ley brasileña (LGPD) y leyes parecidas de otros lugares. No tienes que decir por qué."
+          "Puede solicitar una copia, la corrección o la eliminación de sus datos, conforme a la ley brasileña (LGPD) y leyes similares de otros lugares. No es necesario presentar una justificación."
         ],
         "list": []
       },
       {
         "title": "Niños",
         "text": [
-          "La cuenta no está hecha para niños. Si un niño tiene una sin que lo sepa quien lo cuida, escríbenos y la eliminamos."
+          "Esta cuenta no está destinada a niños. Si un niño tiene una cuenta sin el conocimiento de su responsable, contáctenos y la eliminaremos."
         ],
         "list": []
       }
     ],
-    "contact_title": "Habla con nosotros",
-    "contact_text": "Sobre tus datos, o cualquier cosa de esta página:",
-    "updated": "Último cambio el 25 de diciembre de 2026."
+    "contact_title": "Contacto",
+    "contact_text": "Para consultas sobre sus datos o esta política:",
+    "updated": "Última actualización: 25 de diciembre de 2026."
   },
   "errors": {
-    "credentials": "El correo o la contraseña están mal.",
-    "taken": "Ya hay una cuenta con este correo. Entra, o elige una nueva contraseña.",
-    "name": "Escribe tu nombre y apellido, solo con letras.",
-    "email": "Escribe un correo válido.",
-    "password": "Usa de 8 a 128 caracteres, con una letra, un número y un símbolo, y que no sea una contraseña común.",
-    "link": "Este enlace ya se usó o es muy antiguo. Pide otro.",
-    "too_many": "Demasiados intentos. Espera un poco e inténtalo otra vez.",
-    "unavailable": "Algo no funciona de nuestro lado. Inténtalo otra vez pronto.",
-    "origin": "Este formulario caducó. Inténtalo otra vez.",
-    "app": "Esta app no está bien configurada para usar la cuenta ARTA. Avisa a quien la cuida.",
-    "flow": "Este acceso tardó demasiado o ya se usó. Vuelve a la app e inténtalo otra vez.",
-    "password_wrong": "Esta contraseña está mal.",
-    "registration_closed": "Esta app no recibe personas nuevas por ahora.",
-    "not_invited": "Solo quien fue invitado puede usar esta app. Pide a quien la cuida que agregue tu correo.",
-    "accounts_full": "Esta app no tiene más lugar para personas nuevas por ahora.",
-    "not_allowed": "Tu cuenta no puede entrar en esta app por ahora. Habla con quien la cuida."
+    "credentials": "Correo o contraseña no válidos.",
+    "taken": "Este correo ya está registrado. Inicie sesión o defina una nueva contraseña.",
+    "name": "Indique su nombre completo, usando solo letras.",
+    "email": "Indique una dirección de correo válida.",
+    "password": "Use de 8 a 128 caracteres, con una letra, un número y un símbolo. No se aceptan contraseñas comunes.",
+    "link": "Este enlace expiró o ya fue utilizado. Solicite uno nuevo.",
+    "too_many": "Demasiados intentos. Intente más tarde.",
+    "unavailable": "El servicio no está disponible temporalmente. Intente más tarde.",
+    "origin": "Este formulario expiró. Intente de nuevo.",
+    "app": "Esta aplicación no está configurada correctamente para usar la cuenta ARTA. Contacte a su administrador.",
+    "flow": "Esta solicitud de acceso expiró o ya fue utilizada. Vuelva a la aplicación e intente de nuevo.",
+    "password_wrong": "Contraseña incorrecta.",
+    "registration_closed": "Los nuevos registros en esta aplicación no están disponibles en este momento.",
+    "not_invited": "Su correo no está autorizado para registrarse en esta aplicación. Contacte a su administrador para solicitar acceso.",
+    "accounts_full": "Registro no disponible: esta aplicación alcanzó su límite de cuentas.",
+    "not_allowed": "Su cuenta no está autorizada para acceder a esta aplicación. Contacte a su administrador."
   }
 }

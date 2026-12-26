@@ -528,7 +528,7 @@ async def test_beginning_too_many(servers, browser, monkeypatch):
     monkeypatch.setattr(rate_limits.SITE_TRIES, "times", 2)
     answers = [await one.begin(browser, "google") for _ in range(3)]
     assert [answer.status_code for answer in answers] == [303, 303, 429]
-    assert "Too many tries" in answers[2].text
+    assert "Too many attempts" in answers[2].text
 
 
 @pytest.mark.parametrize("where", ["google", "apple"])

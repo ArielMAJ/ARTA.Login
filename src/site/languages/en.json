@@ -1,158 +1,158 @@
 {
   "language": "English",
-  "tagline": "One account for all the ARTA apps",
+  "tagline": "One account for all ARTA applications",
   "login": "Log in",
   "signup": "Create account",
   "email": "Email",
   "password": "Password",
   "new_password": "New password",
-  "name": "Name and surname",
-  "password_rule": "Use at least 8 characters, with a letter, a number and a symbol.",
+  "name": "Full name",
+  "password_rule": "Minimum of 8 characters, including a letter, a number and a symbol.",
   "show": "Show",
   "hide": "Hide",
   "forgot": "Forgot your password?",
-  "no_account": "New here?",
+  "no_account": "No account yet?",
   "has_account": "Already have an account?",
   "forgot_title": "Forgot your password?",
-  "forgot_text": "We send you a link to choose a new one.",
+  "forgot_text": "You will receive a link to set a new password.",
   "send_link": "Send link",
-  "sent_title": "Look at your email",
-  "sent_text": "If this address has an account, a link is on its way. It works once, for 1 hour. Look in the spam folder too.",
-  "reset_title": "Choose a new password",
+  "sent_title": "Check your email",
+  "sent_text": "If this address is registered, you will receive a link shortly. It is valid for 1 hour and can be used once. Please also check your spam folder.",
+  "reset_title": "Set a new password",
   "reset": "Change password",
-  "reset_done": "Your password was changed. Log in with the new one.",
+  "reset_done": "Your password was changed. Log in with the new password.",
   "confirm_title": "Confirm your email",
-  "confirm_text": "Press the button to confirm that this address is yours.",
+  "confirm_text": "Confirm that this email address belongs to you.",
   "confirm": "Confirm email",
   "confirmed_title": "Your email is confirmed",
-  "confirmed_text": "You can use your ARTA account now.",
+  "confirmed_text": "Your ARTA account is ready to use.",
   "continue": "Continue",
-  "back": "Back to log in",
-  "apps_title": "Your apps",
-  "apps_text": "Open any of them with your ARTA account.",
-  "no_apps": "No app accepts the ARTA account yet. They show up here as soon as they do.",
+  "back": "Back to login",
+  "apps_title": "Your applications",
+  "apps_text": "Applications available with your ARTA account.",
+  "no_apps": "No applications are available yet.",
   "open": "Open",
-  "not_confirmed": "Your email isn't confirmed yet. Open the link that we sent to {email}.",
-  "send_again": "Send again",
-  "sent_again": "Sent. Look at your email, and at the spam folder too.",
+  "not_confirmed": "Your email has not been confirmed. Use the link sent to {email}.",
+  "send_again": "Resend",
+  "sent_again": "Email sent. Please also check your spam folder.",
   "logout": "Log out",
   "theme": "Dark mode",
   "choose_language": "Language",
-  "needs_script": "Turn on JavaScript in your browser to use this link.",
-  "not_found_title": "This page doesn't exist",
-  "not_found_text": "The address may be wrong, or the page changed.",
-  "home": "Go to the beginning",
-  "automatic": "Same mode as the device",
-  "another_link": "Ask for another link",
-  "problem_title": "Something went wrong",
+  "needs_script": "JavaScript must be enabled in your browser to use this link.",
+  "not_found_title": "Page not found",
+  "not_found_text": "The address is incorrect or the page has been moved.",
+  "home": "Go to the home page",
+  "automatic": "Use device setting",
+  "another_link": "Request a new link",
+  "problem_title": "The request could not be completed",
   "going_to": "to continue to {app}",
   "continue_to": "Continue to {app}",
-  "consent_text": "{app} will receive your name and your email. It never sees your password.",
+  "consent_text": "{app} will receive your name and email. Your password is never shared.",
   "cancel": "Cancel",
   "other_account": "Use another account",
-  "confirm_first": "Open the link that we sent to {email}. Then you continue to {app}.",
-  "confirmed_already": "I confirmed it",
+  "confirm_first": "Use the link sent to {email} to continue to {app}.",
+  "confirmed_already": "I have confirmed my email",
   "privacy": "Privacy",
-  "signup_privacy": "What we keep about you, and why:",
+  "signup_privacy": "Data we keep and the reasons for it:",
   "delete": "Delete account",
   "deleted_title": "Your account was deleted",
-  "deleted_text": "We don't have your data anymore. You can create another account whenever you want.",
-  "delete_text": "This deletes your ARTA account:",
-  "delete_data": "Your name, email, password and the apps you allowed are deleted now.",
-  "delete_apps": "Apps that you used with it keep what they have. Ask each one to delete it, or do it there before.",
-  "delete_forever": "It can't be undone, and nobody can bring the account back.",
-  "delete_forever_button": "Delete my account forever",
-  "delete_login": "Log in first, so that we know that the account is yours.",
-  "current_password": "Your password",
+  "deleted_text": "Your data has been removed. You may create a new account at any time.",
+  "delete_text": "Deleting your ARTA account has the following effects:",
+  "delete_data": "Your name, email, password and application permissions are deleted immediately.",
+  "delete_apps": "Applications you used keep the data they hold. Request its deletion from each one, or delete it there beforehand.",
+  "delete_forever": "This action is permanent and cannot be undone.",
+  "delete_forever_button": "Permanently delete my account",
+  "delete_login": "Log in to verify that this account belongs to you.",
+  "current_password": "Current password",
   "privacy_page": {
-    "intro": "The ARTA account lets you use the same login in many apps. We keep only what that needs. We don't sell data, show ads or follow you on other sites.",
+    "intro": "The ARTA account provides a single login for multiple applications. We keep only the data required for this purpose. We do not sell data, display advertising or track you on other websites.",
     "parts": [
       {
-        "title": "What we keep",
+        "title": "Data we keep",
         "text": [],
         "list": [
-          "Your name and email, to know who you are and to write to you about your account.",
-          "Your password, transformed so that nobody can read it, not even us.",
-          "The language you use, for the pages and emails.",
-          "If you confirmed your email, when you created the account, and which apps you allowed to know who you are."
+          "Your name and email, to identify you and to contact you about your account.",
+          "Your password, in a protected form that no one can read, including us.",
+          "Your language, for pages and emails.",
+          "Whether your email is confirmed, when your account was created, and which applications you authorized to identify you."
         ]
       },
       {
-        "title": "What we keep for a short time",
+        "title": "Data we keep temporarily",
         "text": [],
         "list": [
-          "Your logins that are open, for up to 8 hours.",
-          "How many times each internet address and email tried something, for up to 1 hour, to stop attacks. The address and email aren't readable there.",
-          "The links of the emails, for 1 hour to choose a password and 24 hours to confirm."
+          "Your active sessions, for up to 8 hours.",
+          "The number of attempts per internet address and email, for up to 1 hour, to prevent attacks. The address and email are not stored in readable form.",
+          "Email links: 1 hour to set a password and 24 hours to confirm an email."
         ]
       },
       {
         "title": "Google and Apple",
         "text": [],
         "list": [
-          "When you choose one of them in an app, they tell us who you are: a number that only means something to us, your name and your email. We never see your password, and we don't ask for anything else.",
-          "We keep that number with your account in that app, to know you the next time. It is deleted with the account, or when you disconnect it there.",
-          "They know that you logged in to an ARTA app, but not to which one."
+          "When you select one of them in an application, it sends us an identifier that is meaningful only to us, your name and your email. We never receive your password and request no other data.",
+          "We keep this identifier with your account in that application, to recognize you at your next login. It is deleted with the account or when you disconnect the login there.",
+          "They know that you logged in to an ARTA application, but not which one."
         ]
       },
       {
         "title": "In your browser",
         "text": [
-          "We only use cookies that the site needs: one for your login, one for the language you chose, and one while an app waits for you to log in. The choice of light or dark stays in your browser."
+          "We use only strictly necessary cookies: one for your session, one for your language, and one while an application waits for your login. Your light or dark mode preference is stored in your browser."
         ],
         "list": []
       },
       {
-        "title": "Who else sees it",
+        "title": "Who has access",
         "text": [
-          "An app only receives your name, email and language after you allow it. What it does with them is in its own privacy page.",
-          "Other companies host the site, its database and the emails for us. They only process the data to do that, and can do it outside your country. The one that hosts the site also records accesses, with the internet address, for safety.",
-          "If you manage the apps here, your email stays beside what you changed until your account is deleted."
+          "An application receives your name, email and language only after your authorization. Its use of this data is described in its own privacy policy.",
+          "Other companies host our website, database and emails. They process data solely for this purpose and may do so outside your country. The website host also records accesses, including the internet address, for security.",
+          "If you manage applications here, your email remains associated with your changes until your account is deleted."
         ],
         "list": []
       },
       {
-        "title": "For how long",
+        "title": "Retention period",
         "text": [
-          "Until you delete your account, which you can do here at any time. Safety copies of the database take some days more to disappear."
+          "Until you delete your account, which you may do here at any time. Database backups are removed a few days later."
         ],
         "list": []
       },
       {
         "title": "Your rights",
         "text": [
-          "You can ask for a copy of your data, for a correction, or to delete it, as in the Brazilian law (LGPD) and similar laws of other places. You don't have to say why."
+          "You may request a copy, correction or deletion of your data, as provided by the Brazilian data protection law (LGPD) and similar laws elsewhere. No justification is required."
         ],
         "list": []
       },
       {
         "title": "Children",
         "text": [
-          "The account isn't made for children. If a child has one without who takes care of them knowing, write to us and we delete it."
+          "This account is not intended for children. If a child has an account without the knowledge of a parent or guardian, contact us and we will delete it."
         ],
         "list": []
       }
     ],
-    "contact_title": "Talk to us",
-    "contact_text": "About your data, or anything in this page:",
-    "updated": "Last changed on December 25, 2026."
+    "contact_title": "Contact",
+    "contact_text": "For questions about your data or this policy:",
+    "updated": "Last updated on December 25, 2026."
   },
   "errors": {
-    "credentials": "The email or the password is wrong.",
-    "taken": "There is already an account with this email. Log in, or choose a new password.",
-    "name": "Write your name and surname, only with letters.",
-    "email": "Write a valid email.",
-    "password": "Use 8 to 128 characters, with a letter, a number and a symbol, and not a common password.",
-    "link": "This link was already used or is too old. Ask for another one.",
-    "too_many": "Too many tries. Wait a little and try again.",
-    "unavailable": "Something isn't working on our side. Try again soon.",
-    "origin": "This form expired. Try again.",
-    "app": "This app isn't set up right to use the ARTA account. Tell who takes care of it.",
-    "flow": "This login took too long or was already used. Go back to the app and try again.",
-    "password_wrong": "This password is wrong.",
-    "registration_closed": "This app isn't taking new people for now.",
-    "not_invited": "Only people who were invited can use this app. Ask who takes care of it to add your email.",
-    "accounts_full": "This app has no more room for new people for now.",
-    "not_allowed": "Your account can't log in to this app for now. Talk to who takes care of it."
+    "credentials": "Invalid email or password.",
+    "taken": "This email is already registered. Log in or set a new password.",
+    "name": "Enter your full name, using letters only.",
+    "email": "Enter a valid email address.",
+    "password": "Use 8 to 128 characters, including a letter, a number and a symbol. Common passwords are not accepted.",
+    "link": "This link has expired or was already used. Request a new one.",
+    "too_many": "Too many attempts. Try again later.",
+    "unavailable": "The service is temporarily unavailable. Try again later.",
+    "origin": "This form has expired. Please try again.",
+    "app": "This application is not correctly configured to use the ARTA account. Contact its administrator.",
+    "flow": "This login request has expired or was already used. Return to the application and try again.",
+    "password_wrong": "Incorrect password.",
+    "registration_closed": "New registrations for this application are currently unavailable.",
+    "not_invited": "Your email is not authorized to register for this application. Contact its administrator to request access.",
+    "accounts_full": "Registration is unavailable: this application has reached its account limit.",
+    "not_allowed": "Your account is not authorized to access this application. Contact its administrator."
   }
 }
