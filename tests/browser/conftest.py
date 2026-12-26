@@ -32,6 +32,11 @@ class Mailbox(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b"{}")
 
+    def do_GET(self):
+        """If it is working, which is asked before some emails."""
+        self.send_response(200)
+        self.end_headers()
+
     def log_message(self, *_):
         pass
 

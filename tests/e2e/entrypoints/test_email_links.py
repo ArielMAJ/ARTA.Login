@@ -26,8 +26,13 @@ class Outbox:
     def __init__(self):
         self.emails = []
         self.status = 200
+        self.is_down = False
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
+        if request.url == "http://notifications/health":
+            if self.is_down:
+                raise httpx.ConnectError("no")
+            return httpx.Response(200, json=None)
         assert request.url == "http://notifications/emails"
         assert request.headers["API-KEY"] == "the-key"
         if self.status == 200:
@@ -207,11 +212,39 @@ async def test_asking_too_much(client, outbox):
     assert [answer.status_code for answer in answers] == [204] * 5 + [429]
 
 
+@pytest.mark.parametrize(("status", "is_sent"), [(200, True), (502, False)])
+async def test_a_new_account_says_if_the_email_went(client, outbox, status, is_sent):
+    outbox.status = status
+    body = {"name": "Ana Souza", "email": f"{uuid4().hex}@example.com"}
+    body["password"] = PASSWORD
+    created = (await client.post("/user/register", json=body)).json()
+    assert created["is_email_sent"] is is_sent
+    body |= {"email": f"{uuid4().hex}@example.com", "send_email": False}
+    created = (await client.post("/user/register", json=body)).json()
+    assert created["is_email_sent"] is None
+
+
+async def test_a_service_that_is_down_is_said_to_everyone(client, outbox):
+    """And the same with and without an account, or it would say who has one."""
+    email = await register(client)
+    outbox.is_down = True
+    answers = [
+        await ask_reset(client, address) for address in (email, "nobody@example.com")
+    ]
+    assert [answer.status_code for answer in answers] == [503, 503]
+    assert answers[0].json() == answers[1].json()
+    assert answers[0].json()["detail"][0]["type"] == "email_not_sent"
+    # What fails only for who has an account isn't said
+    outbox.is_down, outbox.status = False, 502
+    assert (await ask_reset(client, email)).status_code == 204
+
+
 async def test_accounts_work_when_the_email_fails(client, outbox):
     outbox.status = 502
     session = await log_in(client, await register(client))
     failed = await client.post("/auth/email-confirmation", headers=session)
     assert failed.status_code == 503
+    assert failed.json()["detail"][0]["type"] == "email_not_sent"
     outbox.status = 200
     sent = await client.post("/auth/email-confirmation", headers=session)
     assert sent.status_code == 204

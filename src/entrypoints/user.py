@@ -13,6 +13,7 @@ from src.schemas.user import (
     PasswordConfirmation,
     UserOut,
     UserRegister,
+    UserRegistered,
     UserUpdate,
 )
 from src.services.auth import AuthService
@@ -102,7 +103,7 @@ async def get_user(
 
 @router.post(
     "/register",
-    response_model=UserOut,
+    response_model=UserRegistered,
 )
 async def create_default_user(
     project: OwnLoginProject,
