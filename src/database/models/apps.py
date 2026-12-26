@@ -31,6 +31,17 @@ class App(ModelBase):
     )
     one_login: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    who_registers: Mapped[str] = mapped_column(
+        String(10), default="everyone", server_default="everyone", nullable=False
+    )
+    who_enters: Mapped[str] = mapped_column(
+        String(10), default="everyone", server_default="everyone", nullable=False
+    )
+    allowed_emails: Mapped[list[str]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb"), nullable=False
+    )
+    max_accounts: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_online: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     @classmethod
     async def get_by_key(cls, key_hash: str) -> Self | None:
@@ -47,6 +58,11 @@ class App(ModelBase):
             idle_minutes=self.idle_minutes,
             max_minutes=self.max_minutes,
             one_login=self.one_login,
+            who_registers=self.who_registers,
+            who_enters=self.who_enters,
+            allowed_emails=frozenset(self.allowed_emails),
+            max_accounts=self.max_accounts,
+            max_online=self.max_online,
         )
 
 

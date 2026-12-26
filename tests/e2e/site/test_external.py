@@ -263,3 +263,54 @@ async def test_where_the_app_sends_the_person(servers, client, monkeypatch):
     async with db(commit_on_exit=True):
         await AppService.set_methods(one.site.slug, ["password"])
     assert "arta" not in (await one.ask("GET", "/auth/methods")).json()
+
+
+async def set_rules(server: Server, **rules) -> None:
+    async with db(commit_on_exit=True):
+        app = await App.get_by_id(server.site.id)
+        await app.update(**rules)
+
+
+async def test_the_rules_hold_with_the_arta_account_too(servers, person, email):
+    one, two = servers
+    await set_rules(one, who_registers="nobody")
+    refused = await one.open(person)
+    assert refused.status_code == 403
+    assert refused.json()["detail"][0]["type"] == "registration_closed"
+    # The rule can change between the two steps
+    await set_rules(one, who_registers="everyone")
+    ticket = (await one.open(person)).json()["ticket"]
+    await set_rules(one, max_accounts=0)
+    full = await one.go_on("create", ticket=ticket)
+    assert full.json()["detail"][0]["type"] == "accounts_full"
+    # Connecting isn't a new account
+    await set_rules(one, max_accounts=None)
+    await one.register(email, NEW_PASSWORD)
+    await set_rules(one, who_registers="nobody")
+    ticket = (await one.open(person)).json()["ticket"]
+    done = await one.go_on("connect", ticket=ticket, password=NEW_PASSWORD)
+    assert done.status_code == 200
+    back = await one.open(person)
+    assert back.json()["access_token"]
+    await set_rules(one, who_enters="list", allowed_emails=["other@example.com"])
+    out = await one.open(person)
+    assert out.json()["detail"][0]["type"] == "not_allowed"
+    elsewhere = await two.open(person)
+    assert elsewhere.json()["missing"] == "account"
+
+
+async def test_an_app_without_accounts_here(servers, person, email):
+    """The page of ARTA says it, as the app would only hear that the login failed."""
+    one, _ = servers
+    await set_rules(one, login_methods=["arta"], who_registers="nobody")
+    page = await one.site.ask(person)
+    assert page.status_code == 403 and "taking new people" in page.text
+    silent = await one.site.ask(person, prompt="none")
+    assert "error=" in silent.headers["location"]
+    await set_rules(one, who_registers="list", allowed_emails=[email])
+    await agree(person, one.site)
+    # Who already uses it isn't new
+    await set_rules(one, who_registers="nobody")
+    assert "code=" in (await one.site.ask(person)).headers["location"]
+    await set_rules(one, who_enters="list", allowed_emails=["other@example.com"])
+    assert "can&#39;t log in" in (await one.site.ask(person)).text

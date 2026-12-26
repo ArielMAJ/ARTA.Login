@@ -1,3 +1,5 @@
+from typing import Literal
+
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
@@ -50,3 +52,5 @@ class LoginMethodsOut(BaseModel):
     arta: PlaceToLogIn | None = None
     google: PlaceToLogIn | None = None
     apple: PlaceToLogIn | None = None
+    registration: Literal["list", "nobody", "full"] | None = None
+    """What stops new accounts. Missing when everyone can have one"""

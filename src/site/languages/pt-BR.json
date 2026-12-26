@@ -150,6 +150,10 @@
     "origin": "Este formulário expirou. Tente de novo.",
     "app": "Este app não está configurado direito para usar a conta ARTA. Avise quem cuida dele.",
     "flow": "Este login demorou demais ou já foi usado. Volte ao app e tente de novo.",
-    "password_wrong": "Esta senha está errada."
+    "password_wrong": "Esta senha está errada.",
+    "registration_closed": "Este app não está recebendo pessoas novas por enquanto.",
+    "not_invited": "Só quem foi convidado pode usar este app. Peça a quem cuida dele para adicionar seu e-mail.",
+    "accounts_full": "Este app não tem mais lugar para pessoas novas por enquanto.",
+    "not_allowed": "Sua conta não pode entrar neste app por enquanto. Fale com quem cuida dele."
   }
 }

@@ -98,6 +98,16 @@ python -m src.manage_apps list
 
 To choose the key before, `make project-key` makes one with its SHA-256, and `add` takes only that: `--key-sha256 ...`.
 
+### Who gets in
+
+Each app chooses, in the backoffice:
+
+- **Who can create an account:** everyone, only the emails in a list, or nobody. Who already has one goes on logging in
+- **Who can log in:** everyone with an account, or only the emails in that same list. Who leaves the list is out in the next request
+- **How many accounts** it can have, and **how many people** can be logged in at the same time. Someone counts until they log out, or the login ends without use
+
+The refusals are a 403, with `registration_closed`, `not_invited`, `accounts_full`, `not_allowed` or `too_many_people` in `detail[0].type`, for the app to explain. `GET /auth/methods` also says in `registration` when not everyone can create an account. An app that only asks who the person is, with no accounts here, keeps its own logins: the page of the ARTA account applies the lists and the number of accounts, and nobody can count who is logged in there.
+
 ### From the backoffice
 
 [ARTA.Backoffice](https://github.com/ArielMAJ/ARTA.Backoffice.WEB) creates and changes the apps too, by `/projects`. It has a key that no app has, and here there is only its SHA-256, in `ADMIN_KEYS_SHA256`. Without it, nobody gets in there. Whoever has that key changes every app, so only the server of the backoffice does.
