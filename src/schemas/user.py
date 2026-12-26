@@ -37,7 +37,7 @@ class PasswordRules(BaseModel):
         return password
 
 
-class UserCreate(PasswordRules):
+class NameRules(BaseModel):
     name: str = Field(
         ...,
         min_length=3,
@@ -46,27 +46,27 @@ class UserCreate(PasswordRules):
         "spaces allowed, must contain at least one space",
         examples=["John Doe", "Jane Smith"],
     )
+
+    @field_validator("name", mode="before")
+    def validate_name(cls, name: str) -> str:
+        name = name.strip()
+        if len(name.split()) < 2:
+            raise ValueError("Name must contain at least name and surname")
+        if not all(char.isalpha() or char.isspace() for char in name):
+            raise ValueError("Name must contain only letters and spaces")
+        return name
+
+
+class UserCreate(PasswordRules, NameRules):
     email: EmailStr = Field(
         ...,
         max_length=255,
         description="Email must be a valid email address",
     )
 
-    @field_validator("name", "email", mode="before")
-    def strip_field(cls, field: str) -> str:
-        return field.strip()
-
     @field_serializer("password")
     def hash_password(self, password: str) -> str:
         return get_password_hash(password)
-
-    @field_validator("name", mode="before")
-    def validate_name(cls, name: str) -> str:
-        if len(name.split()) < 2:
-            raise ValueError("Name must contain at least name and surname")
-        if not all(char.isalpha() or char.isspace() for char in name):
-            raise ValueError("Name must contain only letters and spaces")
-        return name
 
     @field_validator("email", mode="before")
     def email_parser(cls, email: str) -> str:

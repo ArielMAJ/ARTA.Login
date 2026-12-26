@@ -116,7 +116,7 @@ The list of apps of the ARTA account shows it apart, and only to the accounts in
 
 ## The site of the ARTA account
 
-The accounts that are of no app are ARTA accounts. Their pages are in `src/site`: sign up, log in, confirm the email, choose a new password, and the apps that accept the account. In English, Portuguese and Spanish, light and dark.
+The accounts that are of no app are ARTA accounts. Their pages are in `src/site`: sign up, log in, confirm the email, choose a new password, change the name and the password, and the apps that accept the account. In English, Portuguese and Spanish, light and dark.
 
 With `SITE_URL`, this service has only those pages, and nothing of the API. So the site and the API run apart, with the same database, Redis and `SECRET_KEY`, and only the site is open to everyone:
 
@@ -126,6 +126,7 @@ SITE_URL=http://localhost:3000 make run
 
 - Register the first app before opening the site. Until then, the accounts of the projects in the settings are of no app, so they would open it too.
 - `/privacy` says what is kept and why. `SITE_CONTACT` is the email that answers for it. Change that page together with what it describes.
+- `/account` changes the name, and the password with the current one. A new password logs out every other device and is told by email.
 - `/delete-account` deletes the account at once, with the password. The apps keep what they have.
 - `SITE_URL` is also where the links of its emails go, so ARTA.Notifications has to accept that address.
 - The login is in a cookie that scripts can't read, and only forms of the site itself are accepted.

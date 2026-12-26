@@ -293,6 +293,77 @@ async def test_only_apps_with_the_arta_login_show_up(browser, email):
             await db.session.execute(delete(App))
 
 
+def change(browser, **form):
+    return browser.post("/account", data=form)
+
+
+async def test_changing_the_name(open_browser, email):
+    browser, stranger = open_browser(), open_browser()
+    await sign_up(browser, email)
+    assert (await stranger.get("/account")).headers["location"] == "/login"
+    answer = await change(stranger, what="name", name="Eva Lima")
+    assert answer.headers["location"] == "/login"
+    done = await change(browser, what="name", name="  Ana Maria  Lima ")
+    assert done.status_code == 303
+    page = (await browser.get(done.headers["location"])).text
+    assert WORDS["en"]["name_changed"] in page and "Ana Maria  Lima" in page
+    for wrong in ("Ana", "<b>Ana</b> Lima", "Ana Li\0ma", "a b" * 200, ""):
+        answer = await change(browser, what="name", name=wrong)
+        assert answer.status_code == 422 and "<b>" not in answer.text
+    assert "Ana Maria" in (await browser.get("/")).text
+    # What isn't of this form is left alone
+    await change(browser, what="name", name="Ana Lima", email="other@example.com")
+    assert email in (await browser.get("/")).text
+
+
+async def test_changing_the_password(open_browser, outbox, email):
+    browser, other = open_browser(), open_browser()
+    await sign_up(browser, email)
+    await log_in(other, email)
+    await other.post("/forgot-password", data={"email": email})
+    link = outbox.token("reset-password")
+    old = dict(browser.cookies)
+    wrong = await change(browser, what="password", current="no", password=NEW_PASSWORD)
+    assert wrong.status_code == 401 and NEW_PASSWORD not in wrong.text
+    weak = await change(browser, what="password", current=PASSWORD, password="short")
+    assert weak.status_code == 422
+    assert await is_in(other), "nothing changed yet"
+
+    done = await change(
+        browser, what="password", current=PASSWORD, password=NEW_PASSWORD
+    )
+    assert done.status_code == 303 and await is_in(browser)
+    assert not await is_in(other), "every other device has to log in again"
+    other.cookies.clear()
+    other.cookies.update(old)
+    assert not await is_in(other), "nor does the login from before work"
+    other.cookies.clear()
+    assert (await log_in(other, email)).status_code == 401
+    # A link from before doesn't change it back
+    form = {"token": link, "password": PASSWORD}
+    assert (await other.post("/reset-password", data=form)).status_code == 400
+    assert (await log_in(other, email, NEW_PASSWORD)).is_redirect
+    assert outbox.emails[-1]["template"] == "password-changed"
+
+
+async def test_nobody_guesses_the_password_from_an_open_browser(browser, email):
+    await sign_up(browser, email)
+    form = {"what": "password", "password": NEW_PASSWORD}
+    for number in range(10):
+        assert (await change(browser, current=str(number), **form)).status_code == 401
+    # Neither with the right one, until some time passes
+    assert (await change(browser, current=PASSWORD, **form)).status_code == 429
+
+
+async def test_another_site_can_not_change_the_account(open_browser, email):
+    browser = open_browser()
+    await sign_up(browser, email)
+    evil = open_browser("https://evil.test")
+    evil.cookies.update(dict(browser.cookies))
+    assert (await change(evil, what="name", name="Eva Lima")).status_code == 403
+    assert "Ana Souza" in (await browser.get("/")).text
+
+
 async def test_only_admins_see_the_backoffice(open_browser, email, monkeypatch):
     admin, other = open_browser(), open_browser()
     await sign_up(admin, email)

@@ -138,6 +138,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   animation: turn 800ms linear infinite;
 }
 @keyframes turn { to { transform: rotate(1turn); } }
+.card .back { margin: -8px 0 4px; }
+.back a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.back a::before { content: ""; width: 9px; height: 9px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); }
+.card .who { margin: -8px 0 20px; color: var(--muted); overflow-wrap: anywhere; }
+.other a + a { margin-left: 24px; }
 .card .other { margin: 12px 0 -8px; text-align: center; color: var(--muted); }
 .card .notice { padding: 12px 14px; border-radius: 12px; background: var(--note-surface); }
 .card .bad { background: var(--bad-surface); color: var(--bad); }
