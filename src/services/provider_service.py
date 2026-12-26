@@ -1,6 +1,6 @@
 """
-Google and Apple, which say who a person is by OpenID Connect. They only know this service,
-so one address there and one set of keys serve every app.
+Google and Apple, which say who a person is by OpenID Connect, and GitHub, which has to be
+asked. They only know this service, so one address there and one set of keys serve every app.
 """
 
 import hmac
@@ -33,11 +33,12 @@ class Provider:
     method: LoginMethod
     authorize_url: str
     token_url: str
-    keys_url: str
-    issuers: tuple[str, ...]
     scope: str
     asks: tuple[tuple[str, str], ...]
     has_pkce: bool
+    keys_url: str = ""
+    """Of what it signs. GitHub signs nothing"""
+    issuers: tuple[str, ...] = ()
 
 
 GOOGLE = Provider(
@@ -61,7 +62,18 @@ APPLE = Provider(
     asks=(("response_mode", "form_post"),),
     has_pkce=False,
 )
-PROVIDERS = {provider.method.value: provider for provider in (GOOGLE, APPLE)}
+GITHUB = Provider(
+    method=LoginMethod.GITHUB,
+    authorize_url="https://github.com/login/oauth/authorize",
+    token_url="https://github.com/login/oauth/access_token",
+    # Only reads the emails. What is public needs no permission
+    scope="user:email",
+    asks=(("prompt", "select_account"),),
+    has_pkce=True,
+)
+GITHUB_USER = "https://api.github.com/user"
+GITHUB_EMAILS = "https://api.github.com/user/emails"
+PROVIDERS = {provider.method.value: provider for provider in (GOOGLE, APPLE, GITHUB)}
 
 
 @dataclass(frozen=True)
@@ -95,6 +107,8 @@ def configured() -> set[str]:
         and settings.APPLE_PRIVATE_KEY
     ):
         found.add(LoginMethod.APPLE.value)
+    if settings.GITHUB_CLIENT_ID and settings.GITHUB_CLIENT_SECRET:
+        found.add(LoginMethod.GITHUB.value)
     return found
 
 
@@ -103,12 +117,7 @@ def announced() -> set[str]:
     The ones that the API can offer. It only has their ids, which are public: the rest of
     the keys are in the site, which is where people go.
     """
-    settings = Config.PROVIDERS
-    ids = {
-        LoginMethod.GOOGLE.value: settings.GOOGLE_CLIENT_ID,
-        LoginMethod.APPLE.value: settings.APPLE_CLIENT_ID,
-    }
-    return {name for name, client_id in ids.items() if client_id}
+    return {name for name, provider in PROVIDERS.items() if _client_id(provider)}
 
 
 def callback_of(provider: Provider) -> str:
@@ -118,13 +127,19 @@ def callback_of(provider: Provider) -> str:
 
 def _client_id(provider: Provider) -> str:
     settings = Config.PROVIDERS
-    return settings.GOOGLE_CLIENT_ID if provider is GOOGLE else settings.APPLE_CLIENT_ID
+    return {
+        LoginMethod.GOOGLE: settings.GOOGLE_CLIENT_ID,
+        LoginMethod.APPLE: settings.APPLE_CLIENT_ID,
+        LoginMethod.GITHUB: settings.GITHUB_CLIENT_ID,
+    }[provider.method]
 
 
 def _secret(provider: Provider) -> str:
     settings = Config.PROVIDERS
     if provider is GOOGLE:
         return settings.GOOGLE_CLIENT_SECRET
+    if provider is GITHUB:
+        return settings.GITHUB_CLIENT_SECRET
     # Apple has none. Each request takes one signed with the key, so nothing expires
     now = int(time.time())
     return jwt.encode(
@@ -154,9 +169,10 @@ def address_to(provider: Provider, state: str, nonce: str, verifier: str) -> str
         "response_type": "code",
         "scope": provider.scope,
         "state": state,
-        "nonce": nonce,
         **dict(provider.asks),
     }
+    if provider.keys_url:
+        query["nonce"] = nonce
     if provider.has_pkce:
         query["code_challenge"] = challenge_of(verifier)
         query["code_challenge_method"] = "S256"
@@ -166,7 +182,10 @@ def address_to(provider: Provider, state: str, nonce: str, verifier: str) -> str
 async def person_of(
     provider: Provider, code: str, nonce: str, verifier: str, given_name: str = ""
 ) -> Someone:
-    """Asks who the person is. The answer only counts with the signature of the provider."""
+    """
+    Asks who the person is. The answer of Google and of Apple only counts with their
+    signature, and GitHub gives a token that is used here once and never kept.
+    """
     form = {
         "grant_type": "authorization_code",
         "code": code,
@@ -178,7 +197,10 @@ async def person_of(
         form["client_secret"] = _secret(provider)
     except (ValueError, TypeError, jwt.PyJWTError):
         raise ProviderFailed("the key in the settings is wrong") from None
-    token = (await _ask(provider.token_url, form)).get("id_token")
+    answer = await _ask(provider.token_url, form)
+    if provider is GITHUB:
+        return await _someone_of_github(answer.get("access_token"))
+    token = answer.get("id_token")
     if not isinstance(token, str):
         raise ProviderFailed("no id_token")
     claims = await _read(provider, token)
@@ -206,6 +228,29 @@ def _someone(provider: Provider, claims: dict[str, Any], given_name: str) -> Som
     )
 
 
+async def _someone_of_github(token: Any) -> Someone:
+    if not isinstance(token, str) or not token.isascii() or not token.isprintable():
+        raise ProviderFailed("no access_token")
+    person = await _ask(GITHUB_USER, token=token)
+    # The number of the account. Its user name can change, and then be of someone else
+    subject = person.get("id")
+    if type(subject) is not int or subject <= 0:
+        raise ProviderFailed("nobody")
+    email = ""
+    for one in await _ask(GITHUB_EMAILS, token=token, kind=list):
+        # The others can't be of the person, or be old
+        if isinstance(one, dict) and one.get("primary") and one.get("verified") is True:
+            email = str(one.get("email") or "").strip().lower()
+    return Someone(
+        provider=LoginMethod.GITHUB.value,
+        subject=str(subject),
+        email=email if len(email) <= 255 and "\0" not in email else "",
+        # It was only confirmed once, long ago maybe, and can be of someone else by now
+        is_email_confirmed=False,
+        name=_name(str(person.get("name") or person.get("login") or ""), email),
+    )
+
+
 def _name(written: str, email: str) -> str:
     """
     Only letters, as in the sign up, since it goes in the emails. Apple only says it the
@@ -230,19 +275,29 @@ def name_in(user: str) -> str:
         return ""
 
 
-async def _ask(url: str, form: dict[str, str] | None = None) -> dict[str, Any]:
+async def _ask(
+    url: str,
+    form: dict[str, str] | None = None,
+    token: str = "",
+    kind: type[dict] | type[list] = dict,
+) -> Any:
+    headers = {"Accept": "application/json"}  # GitHub writes a form without it
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     try:
         async with httpx.AsyncClient(
             # Tries again only when it couldn't connect
             transport=httpx.AsyncHTTPTransport(retries=2),
             timeout=TIMEOUT_SECONDS,
+            headers=headers,
         ) as client:
             response = await (client.post(url, data=form) if form else client.get(url))
         answer = response.json()
     except (httpx.HTTPError, ValueError) as error:
         raise ProviderFailed(type(error).__name__) from None
-    if response.status_code != 200 or not isinstance(answer, dict):
-        error = answer.get("error") if isinstance(answer, dict) else None
+    error = answer.get("error") if isinstance(answer, dict) else None
+    # GitHub says what is wrong with a 200
+    if response.status_code != 200 or error or not isinstance(answer, kind):
         # A name of the standard, such as `invalid_client`, says which setting is wrong
         known = isinstance(error, str) and re.fullmatch(r"[a-z_]{1,40}", error)
         raise ProviderFailed(f"{response.status_code} {error if known else ''}")

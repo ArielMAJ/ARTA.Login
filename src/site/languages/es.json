@@ -96,12 +96,13 @@
         ]
       },
       {
-        "title": "Google y Apple",
+        "title": "Google, Apple y GitHub",
         "text": [],
         "list": [
           "Cuando selecciona uno de ellos en una aplicación, recibimos un identificador que solo tiene significado para nosotros, su nombre y su correo. Nunca recibimos su contraseña y no solicitamos otros datos.",
           "Conservamos ese identificador con su cuenta en esa aplicación, para reconocerlo en su próximo acceso. Se elimina con la cuenta o cuando desconecta el acceso en ella.",
-          "Ellos saben que accedió a una aplicación de ARTA, pero no a cuál."
+          "Ellos saben que accedió a una aplicación de ARTA, pero no a cuál.",
+          "En GitHub, el identificador es el número público de su cuenta allí. Solo podemos leer su lista de correos durante el acceso, y usamos únicamente el principal. No conservamos ningún acceso a su cuenta."
         ]
       },
       {

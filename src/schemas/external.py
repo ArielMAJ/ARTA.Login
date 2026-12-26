@@ -28,7 +28,7 @@ class ExternalTicket(BaseModel):
 class ExternalNewAccount(ExternalTicket):
     send_email: bool = Field(
         True,
-        description="Whether to send the link to confirm the email, when Google or Apple "
+        description="Whether to send the link to confirm the email, when the provider "
         "doesn't say that it is surely of the person",
     )
 

@@ -96,12 +96,13 @@
         ]
       },
       {
-        "title": "Google and Apple",
+        "title": "Google, Apple and GitHub",
         "text": [],
         "list": [
           "When you select one of them in an application, it sends us an identifier that is meaningful only to us, your name and your email. We never receive your password and request no other data.",
           "We keep this identifier with your account in that application, to recognize you at your next login. It is deleted with the account or when you disconnect the login there.",
-          "They know that you logged in to an ARTA application, but not which one."
+          "They know that you logged in to an ARTA application, but not which one.",
+          "With GitHub, the identifier is the public number of your account there. We can read your list of emails only during the login, and use only the main one. We keep no access to your account."
         ]
       },
       {

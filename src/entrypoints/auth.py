@@ -69,6 +69,7 @@ async def get_login_methods(project: CurrentProject) -> LoginMethodsOut:
             LoginMethod.ARTA: "/oauth/authorize",
             LoginMethod.GOOGLE: "/external/google",
             LoginMethod.APPLE: "/external/apple",
+            LoginMethod.GITHUB: "/external/github",
         }
     return LoginMethodsOut(
         methods=project.login_methods,

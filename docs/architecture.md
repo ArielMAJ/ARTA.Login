@@ -18,7 +18,7 @@ flowchart LR
     site --> database
     site --> redis
     site --> notifications
-    site -->|"who is this person?"| providers["Google and Apple"]
+    site -->|"who is this person?"| providers["Google, Apple and GitHub"]
 ```
 
 The API only answers to servers with a key. The site is open to everyone, so it runs apart and has nothing of the API.
@@ -71,7 +71,7 @@ flowchart TD
     protect --> routes["site/routes<br/><i>the login is in a cookie</i>"]
     routes --> services["AuthService, UserService, EmailLinkService"]
     protect --> openid["site/openid<br/><i>login of other apps</i>"]
-    protect --> external["site/external<br/><i>going to Google or Apple, and back</i>"]
+    protect --> external["site/external<br/><i>going to Google, Apple or GitHub, and back</i>"]
     external --> provider["provider_service<br/><i>their keys and signatures</i>"]
     routes --> pages["site/pages<br/><i>language, words and templates</i>"]
 ```
@@ -131,14 +131,14 @@ sequenceDiagram
     Site-->>App: who the person is, signed
 ```
 
-### With Google or Apple
+### With Google, Apple or GitHub
 
 ```mermaid
 sequenceDiagram
     actor Person
     participant App as Server of the app
     participant Site as Site of the ARTA account
-    participant Provider as Google or Apple
+    participant Provider as Google, Apple or GitHub
     participant SSO as ARTA.SSO
     Person->>Site: /external/google, with the challenge of the app
     Site-->>Person: go there, with a cookie of who began it
@@ -146,7 +146,7 @@ sequenceDiagram
     Provider-->>Person: go back to the site, with a code
     Person->>Site: /external/google/callback
     Site->>Provider: the code, with the keys
-    Provider-->>Site: who it is, signed
+    Provider-->>Site: who it is
     Site-->>Person: go back to the app, with another code
     Person->>App: the code
     App->>SSO: /auth/external/open, with what solves the challenge
@@ -159,7 +159,8 @@ sequenceDiagram
     end
 ```
 
-Only the site has the keys of Google and Apple, and what they answer never leaves it. Apple answers with a form of its own site, so
+Only the site has the keys of Google, Apple and GitHub, and what they answer never leaves it. Google and Apple sign their answer. GitHub gives a
+token, and the site asks it who the person is, once. Apple answers with a form of its own site, so
 that is the only form from outside that is accepted, and only with the cookie.
 
 ### Codes
@@ -190,9 +191,9 @@ erDiagram
 | `login:online:{project}` | Which accounts have a login that works, and until when, to count them |
 | `login:flow:{hash}` | An app that waits for a person who is logging in, for 24 hours |
 | `login:code:{hash}`, `login:used:{hash}` | What a code is worth, for 1 minute, and what it opened |
-| `login:external:{hash}` | An app that waits for Google or Apple, for 10 minutes |
-| `login:someone:{hash}` | Who Google or Apple said that it is, for 1 minute |
-| `login:ticket:{hash}` | An account of ARTA, Google or Apple that waits for the password of the account of the app, for 10 minutes |
+| `login:external:{hash}` | An app that waits for Google, Apple or GitHub, for 10 minutes |
+| `login:someone:{hash}` | Who Google, Apple or GitHub said that it is, for 1 minute |
+| `login:ticket:{hash}` | An account of ARTA, Google, Apple or GitHub that waits for the password of the account of the app, for 10 minutes |
 | `login:access:{hash}` | Lets an app ask who the person is, for 10 minutes |
 
 `signing_keys` has the private keys encrypted with a key that comes from `SECRET_KEY`. If it changes, new ones are made.
