@@ -182,6 +182,18 @@ async def test_send_the_confirmation_again(browser, outbox, email):
     assert last.status_code == 429 and email in last.text
 
 
+async def test_the_page_says_how_long_to_wait(browser, outbox, email, monkeypatch):
+    monkeypatch.setattr(Config, "EMAIL_WAIT_SECONDS", 60)
+    await sign_up(browser, email)
+    seconds = re.search(r'data-wait="(\d+)"', (await browser.get("/")).text)
+    assert 50 < int(seconds[1]) <= 60
+    early = await browser.post("/send-confirmation")
+    assert early.status_code == 429 and WORDS["en"]["errors"]["too_soon"] in early.text
+    # The last one did go
+    assert WORDS["en"]["not_confirmed"].format(email=email) in early.text
+    assert len(outbox.emails) == 1
+
+
 async def test_reset_ends_every_login(open_browser, browser, outbox, email):
     await sign_up(browser, email)
     phone = open_browser(language="pt-PT,pt;q=0.9")

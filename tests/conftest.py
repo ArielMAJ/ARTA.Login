@@ -1,12 +1,15 @@
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+from src.configs.envs import Config
 from src.app import get_app, lifespan
 from src.utils import rate_limits
 
 
 # All the tests are one address, in less than a minute
 rate_limits.REQUESTS.times = 100_000
+# And ask for many emails. The ones about the wait turn it on
+Config.EMAIL_WAIT_SECONDS = 0
 
 
 @pytest.fixture(scope="session")

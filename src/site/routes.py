@@ -15,6 +15,7 @@ from src.exceptions.http_exceptions import (
     CredentialsException,
     EmailNotSentException,
     EmailsNotAvailableException,
+    EmailTooSoonException,
     InvalidLinkException,
     UserAlreadyRegistereException,
 )
@@ -27,7 +28,7 @@ from src.services.signup_service import SignupService
 from src.services.user_service import UserService
 from src.site.openid import flow_for
 from src.site.pages import IS_SECURE, LANGUAGE_COOKIE, WORDS, language_of, render
-from src.site.session import ARTA, COOKIE, login_of
+from src.site.session import ARTA, COOKIE, login_of, wait_of
 from src.utils.auth_util import verify_password_of
 from src.utils.rate_limits import (
     CONFIRMATION,
@@ -37,6 +38,7 @@ from src.utils.rate_limits import (
     SITE_ACCOUNTS,
     SITE_TRIES,
     address_of,
+    ask_email,
 )
 from src.utils.visitors import visitor_of_site
 
@@ -66,6 +68,8 @@ def problem_of(error: Exception) -> tuple[str, int]:
             return "taken", 400
         case InvalidLinkException():
             return "link", 400
+        case EmailTooSoonException():
+            return "too_soon", 429
         case HTTPException(status_code=429):
             return "too_many", 429
         case EmailNotSentException() | EmailsNotAvailableException():
@@ -76,6 +80,23 @@ def problem_of(error: Exception) -> tuple[str, int]:
 
 
 PROBLEMS = (ValidationError, HTTPException)
+
+
+async def unconfirmed_page(
+    request: Request, user: User, status: int = 200, problem: str = "", **values: Any
+) -> Response:
+    unsent = problem == "email"
+    wait = await wait_of(user)
+    return render(
+        request,
+        "unconfirmed",
+        status,
+        problem,
+        user=user,
+        wait=wait,
+        unsent=unsent,
+        **values,
+    )
 
 
 async def apps_page(
@@ -95,6 +116,8 @@ async def apps_page(
         status,
         problem,
         user=user,
+        wait=await wait_of(user),
+        unsent=problem == "email",
         apps=[app for app in apps if app.slug != Config.ADMIN_APP],
         for_admins=for_admins,
         **values,
@@ -188,7 +211,7 @@ async def sign_up(
             return entered
         # Going on would say that the link is in the email
         if values.get("flow_id"):
-            page = render(request, "unconfirmed", 200, "email", user=created, **values)
+            page = await unconfirmed_page(request, created, 200, "email", **values)
         else:
             page = await apps_page(request, created, 200, "email")
         page.headers.append("set-cookie", entered.headers["set-cookie"])
@@ -306,7 +329,7 @@ async def forgot(request: Request, email: Text = "", flow: Text = "") -> Respons
     try:
         await SITE_TRIES.consume(address_of(request))
         address = EmailIn(email=email).email
-        await RESET.consume(f"{ARTA.id} {address}")
+        await ask_email(RESET, f"{ARTA.id} {address}")
         await EmailLinkService.request_reset(
             ARTA, address, language_of(request), values.get("flow_id", "")
         )
@@ -365,18 +388,18 @@ async def send_confirmation(request: Request, flow: Text = "") -> Response:
         return go_to("/login", flow)
     values = await flow_for(request, flow)
     try:
-        await CONFIRMATION.consume(str(login.user.id))
+        await ask_email(CONFIRMATION, str(login.user.id))
         await EmailLinkService.send_confirmation(
             ARTA, login.user, language_of(request), values.get("flow_id", "")
         )
         if values:
-            return render(request, "unconfirmed", user=login.user, sent=True, **values)
+            return await unconfirmed_page(request, login.user, sent=True, **values)
         return go_to("/?sent=true")
     except HTTPException as error:
         problem, status = problem_of(error)
         if values:
-            return render(
-                request, "unconfirmed", status, problem, user=login.user, **values
+            return await unconfirmed_page(
+                request, login.user, status, problem, **values
             )
         return await apps_page(request, login.user, status, problem)
 
