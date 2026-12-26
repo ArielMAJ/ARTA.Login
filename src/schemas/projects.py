@@ -52,6 +52,23 @@ class ProjectChange(ByIn):
     """Stays as it is when it is missing, as from an older backoffice"""
 
 
+class AccountsIn(_Given):
+    """Which accounts of the app: some ids, or a part of the email"""
+
+    ids: Annotated[
+        list[Annotated[int, Field(ge=1, le=2**31 - 1)]], Field(max_length=100)
+    ] = []
+    email: Annotated[str, Field(max_length=255, pattern=r"^[^\x00]*$")] = ""
+
+
+class AccountOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    email: str
+
+
 class KeyOut(BaseModel):
     id: int
     created_at: datetime
