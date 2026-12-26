@@ -185,7 +185,8 @@ async def test_send_the_confirmation_again(browser, outbox, email):
 async def test_the_page_says_how_long_to_wait(browser, outbox, email, monkeypatch):
     monkeypatch.setattr(Config, "EMAIL_WAIT_SECONDS", 60)
     await sign_up(browser, email)
-    assert 'data-wait="' in (await browser.get("/")).text
+    seconds = re.search(r'data-wait="(\d+)"', (await browser.get("/")).text)
+    assert 50 < int(seconds[1]) <= 60
     early = await browser.post("/send-confirmation")
     assert early.status_code == 429 and WORDS["en"]["errors"]["too_soon"] in early.text
     # The last one did go
