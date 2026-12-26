@@ -47,6 +47,11 @@ class ExternalOpened(BaseModel):
     )
     ticket: str | None = Field(None, description="To go on, for 10 minutes")
     email: str | None = None
+    is_email_sent: bool | None = Field(
+        None,
+        description="Of a new account, false when the link to confirm the email "
+        "couldn't be sent",
+    )
 
 
 class ExternalLogins(BaseModel):

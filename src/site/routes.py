@@ -13,6 +13,8 @@ from src.database.models.apps import App
 from src.database.models.users import User
 from src.exceptions.http_exceptions import (
     CredentialsException,
+    EmailNotSentException,
+    EmailsNotAvailableException,
     InvalidLinkException,
     UserAlreadyRegistereException,
 )
@@ -66,6 +68,8 @@ def problem_of(error: Exception) -> tuple[str, int]:
             return "link", 400
         case HTTPException(status_code=429):
             return "too_many", 429
+        case EmailNotSentException() | EmailsNotAvailableException():
+            return "email", 503
         case HTTPException():
             return "unavailable", 503
     raise error
@@ -179,7 +183,16 @@ async def sign_up(
             account, language_of(request), values.get("flow_id", "")
         )
         await SignupService.tell(ARTA, created, visitor_of_site(request))
-        return await enter(account.email, account.password, flow)
+        entered = await enter(account.email, account.password, flow)
+        if created.is_email_sent is not False:
+            return entered
+        # Going on would say that the link is in the email
+        if values.get("flow_id"):
+            page = render(request, "unconfirmed", 200, "email", user=created, **values)
+        else:
+            page = await apps_page(request, created, 200, "email")
+        page.headers.append("set-cookie", entered.headers["set-cookie"])
+        return page
     except IntegrityError:
         # Someone created the same one at the same time
         await db.session.rollback()
