@@ -112,6 +112,8 @@ The refusals are a 403, with `registration_closed`, `not_invited`, `accounts_ful
 
 [ARTA.Backoffice](https://github.com/ArielMAJ/ARTA.Backoffice.WEB) creates and changes the apps too, by `/projects`. It has a key that no app has, and here there is only its SHA-256, in `ADMIN_KEYS_SHA256`. Without it, nobody gets in there. Whoever has that key changes every app, so only the server of the backoffice does.
 
+The list of apps of the ARTA account shows it apart, and only to the accounts in `ADMIN_IDS`, the same ids as in the server of the backoffice. Without them, nobody sees it there. It only hides the link: who gets in is decided by the backoffice.
+
 ## The site of the ARTA account
 
 The accounts that are of no app are ARTA accounts. Their pages are in `src/site`: sign up, log in, confirm the email, choose a new password, and the apps that accept the account. In English, Portuguese and Spanish, light and dark.

@@ -1,4 +1,17 @@
 {% extends "base.html" %}{% import "parts.html" as parts %}
+{% macro listed(apps) %}
+<ul class="apps">
+  {% for app in apps %}
+  {# AppService only registers addresses with https #}
+  {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
+  <li><a href="{{ app.login_url or app.app_url }}">
+    <span class="initial" aria-hidden="true">{{ app.name[0] | upper }}</span>
+    <span class="app">{{ app.name }}</span>
+    <span class="open">{{ t.open }}</span>
+  </a></li>
+  {% endfor %}
+</ul>
+{% endmacro %}
 {% block title %}{{ t.apps_title }}{% endblock %}
 {% block shape %}wide{% endblock %}
 {% block card %}
@@ -18,19 +31,13 @@
 <h1>{{ t.apps_title }}</h1>
 {% if apps %}
 <p>{{ t.apps_text }}</p>
-<ul class="apps">
-  {% for app in apps %}
-  {# AppService only registers addresses with https #}
-  {# nosemgrep: generic.html-templates.security.var-in-href.var-in-href #}
-  <li><a href="{{ app.login_url or app.app_url }}">
-    <span class="initial" aria-hidden="true">{{ app.name[0] | upper }}</span>
-    <span class="app">{{ app.name }}</span>
-    <span class="open">{{ t.open }}</span>
-  </a></li>
-  {% endfor %}
-</ul>
-{% else %}
+{{ listed(apps) }}
+{% elif not for_admins %}
 <p>{{ t.no_apps }}</p>
+{% endif %}
+{% if for_admins %}
+{% if apps %}<hr>{% endif %}
+{{ listed(for_admins) }}
 {% endif %}
 <p class="other">
   <a href="/delete-account">{{ t.delete }}</a>

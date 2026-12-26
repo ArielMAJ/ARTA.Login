@@ -83,13 +83,16 @@ async def apps_page(
         if LoginMethod.ARTA in app.login_methods
     ]
     apps.sort(key=lambda app: app.name.lower())
+    is_admin = str(user.public_id) in Config.ADMIN_IDS
+    for_admins = [app for app in apps if app.slug == Config.ADMIN_APP and is_admin]
     return render(
         request,
         "apps",
         status,
         problem,
         user=user,
-        apps=apps,
+        apps=[app for app in apps if app.slug != Config.ADMIN_APP],
+        for_admins=for_admins,
         **values,
     )
 
