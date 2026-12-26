@@ -17,7 +17,7 @@ from src.exceptions.http_exceptions import (
     UserAlreadyRegistereException,
 )
 from src.schemas.auth import EmailIn, LinkToken, NewPassword
-from src.schemas.user import UserRegister
+from src.schemas.user import NameRules, PasswordRules, UserRegister
 from src.services.auth import AuthService
 from src.services.email_link_service import EmailLinkService
 from src.services.session_service import SessionService
@@ -106,8 +106,11 @@ async def enter(email: str, password: str, flow_id: str) -> Response:
     user = await AuthService.authenticate_user(ARTA, username, password.strip())
     if not user:
         raise CredentialsException()
+    return await let_in(user, go_to("/", flow_id))
+
+
+async def let_in(user: User, response: Response) -> Response:
     token, _ = await AuthService.start_session(ARTA, user)
-    response = go_to("/", flow_id)
     response.set_cookie(
         COOKIE,
         token,
@@ -194,6 +197,58 @@ async def log_out(request: Request, flow: Text = "") -> Response:
     response = go_to("/login", flow)
     response.delete_cookie(COOKIE, path="/", secure=IS_SECURE)
     return response
+
+
+@router.get("/account")
+async def show_account(request: Request, done: str = "") -> Response:
+    login = await login_of(request)
+    if not login:
+        return go_to("/login")
+    return render(request, "account", user=login.user, name=login.user.name, done=done)
+
+
+@router.post("/account")
+async def change_account(
+    request: Request,
+    what: Text = "",
+    name: Text = "",
+    current: Text = "",
+    password: Text = "",
+) -> Response:
+    """The name, or the password. Each form of the page sends only its own."""
+    login = await login_of(request)
+    if not login:
+        return go_to("/login")
+    user = login.user
+    try:
+        if what == "name":
+            await user.update(name=NameRules(name=name).name)
+            return RedirectResponse("/account?done=name", 303)
+        new = PasswordRules(password=password)
+        await PASSWORD.consume(str(user.id))
+        if not await verify_password_of(current.strip(), user.password):
+            problem, status = "password_wrong", 401
+        else:
+            await UserService(ARTA).change_password(
+                user, new.password, language_of(request)
+            )
+            await SessionService.end(ARTA, user.id, login.id)
+            # Every other device has to log in again
+            return await let_in(
+                user,
+                RedirectResponse("/account?done=password#change-password", 303),
+            )
+    except PROBLEMS as error:
+        problem, status = problem_of(error)
+    return render(
+        request,
+        "account",
+        status,
+        problem,
+        user=user,
+        name=name if what == "name" else user.name,
+        failed="name" if what == "name" else "password",
+    )
 
 
 @router.get("/privacy")

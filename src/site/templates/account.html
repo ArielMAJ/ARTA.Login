@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% import "parts.html" as parts %}
+{% block title %}{{ t.account_title }}{% endblock %}
+{% block card %}
+<p class="back"><a href="/">{{ t.apps_title }}</a></p>
+<h1>{{ t.account_title }}</h1>
+<p class="who">{{ user.email }}</p>
+<form method="post" action="/account">
+  <input type="hidden" name="what" value="name">
+  {{ parts.problem(error if failed == "name" else "") }}
+  {% if done == "name" %}<p class="notice good" role="status">{{ t.name_changed }}</p>{% endif %}
+  <div class="field">
+    <label for="name">{{ t.name }}</label>
+    <input id="name" name="name" value="{{ name }}" autocomplete="name" maxlength="255" required aria-describedby="name-hint">
+    <p class="hint" id="name-hint">{{ t.name_hint }}</p>
+  </div>
+  <button class="main">{{ t.save }}</button>
+</form>
+{# With the place in the address, the browser shows the answer without looking for it #}
+<section id="change-password">
+  <h2>{{ t.change_password }}</h2>
+  <form method="post" action="/account#change-password">
+    <input type="hidden" name="what" value="password">
+    <input type="email" value="{{ user.email }}" autocomplete="username" readonly hidden>
+    {{ parts.problem(error if failed == "password" else "") }}
+    {% if done == "password" %}<p class="notice good" role="status">{{ t.password_changed }}</p>{% endif %}
+    {{ parts.password(t, t.current_password, name="current") }}
+    {{ parts.password(t, t.new_password, true) }}
+    <p>{{ t.other_devices }}</p>
+    <button class="main">{{ t.reset }}</button>
+  </form>
+  <p class="other"><a href="/forgot-password">{{ t.forgot }}</a></p>
+</section>
+{% endblock %}

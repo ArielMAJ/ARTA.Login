@@ -27,12 +27,12 @@
 </div>
 {% endmacro %}
 
-{% macro password(t, label, is_new=false) %}
+{% macro password(t, label, is_new=false, name="password") %}
 <div class="field">
-  <label for="password">{{ label }}</label>
+  <label for="{{ name }}">{{ label }}</label>
   <div class="secret">
-    <input id="password" name="password" type="password" autocomplete="{{ 'new-password' if is_new else 'current-password' }}" maxlength="128" required{% if is_new %} minlength="8" aria-describedby="rule"{% endif %}>
-    <button type="button" class="reveal" data-show="{{ t.show }}" data-hide="{{ t.hide }}" aria-controls="password" hidden>{{ t.show }}</button>
+    <input id="{{ name }}" name="{{ name }}" type="password" autocomplete="{{ 'new-password' if is_new else 'current-password' }}" maxlength="128" required{% if is_new %} minlength="8" aria-describedby="rule"{% endif %}>
+    <button type="button" class="reveal" data-show="{{ t.show }}" data-hide="{{ t.hide }}" aria-controls="{{ name }}" hidden>{{ t.show }}</button>
   </div>
   {% if is_new %}<p class="hint" id="rule">{{ t.password_rule }}</p>{% endif %}
 </div>
