@@ -83,7 +83,8 @@
         "list": [
           "Your active sessions, for up to 8 hours.",
           "The number of attempts per internet address and email, for up to 1 hour, to prevent attacks. The address and email are not stored in readable form.",
-          "Email links: 1 hour to set a password and 24 hours to confirm an email."
+          "Email links: 1 hour to set a password and 24 hours to confirm an email.",
+          "When you create an account, the ARTA administrators may receive an email with your name, email, internet address, approximate location and device type, to detect abuse. Our system keeps no copy of that email."
         ]
       },
       {

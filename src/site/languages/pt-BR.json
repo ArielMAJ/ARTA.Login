@@ -83,7 +83,8 @@
         "list": [
           "Suas sessões ativas, por até 8 horas.",
           "A quantidade de tentativas por endereço de internet e e-mail, por até 1 hora, para impedir ataques. O endereço e o e-mail não são armazenados em formato legível.",
-          "Links de e-mails: 1 hora para definir uma senha e 24 horas para confirmar um e-mail."
+          "Links de e-mails: 1 hora para definir uma senha e 24 horas para confirmar um e-mail.",
+          "Quando você cria uma conta, os administradores da ARTA podem receber um e-mail com seu nome, e-mail, endereço de internet, localização aproximada e tipo de dispositivo, para identificar abusos. Nosso sistema não mantém cópia desse e-mail."
         ]
       },
       {

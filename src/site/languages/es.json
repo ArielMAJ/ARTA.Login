@@ -83,7 +83,8 @@
         "list": [
           "Sus sesiones activas, hasta 8 horas.",
           "La cantidad de intentos por dirección de internet y correo, hasta 1 hora, para impedir ataques. La dirección y el correo no se almacenan en formato legible.",
-          "Enlaces de correos: 1 hora para definir una contraseña y 24 horas para confirmar un correo."
+          "Enlaces de correos: 1 hora para definir una contraseña y 24 horas para confirmar un correo.",
+          "Cuando crea una cuenta, los administradores de ARTA pueden recibir un correo con su nombre, correo, dirección de internet, ubicación aproximada y tipo de dispositivo, para detectar abusos. Nuestro sistema no conserva copia de ese correo."
         ]
       },
       {

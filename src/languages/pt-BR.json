@@ -1,0 +1,28 @@
+{
+  "subject": "Nova conta em {app}",
+  "text": "{name} acabou de se cadastrar.",
+  "ending": "Você recebe isto porque cuida da ARTA. A página Alertas do backoffice desliga estes e-mails.",
+  "methods": {
+    "password": "E-mail e senha do app",
+    "arta": "Conta ARTA",
+    "google": "Google",
+    "github": "GitHub",
+    "apple": "Apple"
+  },
+  "fields": {
+    "email": "E-mail",
+    "app": "App",
+    "method": "Cadastro com",
+    "linked": "Contas conectadas",
+    "other_apps": "Mesmo e-mail também em",
+    "confirmed": "E-mail confirmado",
+    "location": "Localização",
+    "ip": "Endereço IP",
+    "device": "Dispositivo",
+    "language": "Idioma"
+  },
+  "yes": "Sim",
+  "no": "Ainda não",
+  "none": "Nenhuma",
+  "unknown": "Não se sabe"
+}

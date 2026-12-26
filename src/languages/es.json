@@ -1,0 +1,28 @@
+{
+  "subject": "Cuenta nueva en {app}",
+  "text": "{name} se acaba de registrar.",
+  "ending": "Recibes esto porque cuidas de ARTA. La página Alertas del backoffice desactiva estos correos.",
+  "methods": {
+    "password": "Correo y contraseña de la app",
+    "arta": "Cuenta ARTA",
+    "google": "Google",
+    "github": "GitHub",
+    "apple": "Apple"
+  },
+  "fields": {
+    "email": "Correo",
+    "app": "App",
+    "method": "Registro con",
+    "linked": "Cuentas conectadas",
+    "other_apps": "Mismo correo también en",
+    "confirmed": "Correo confirmado",
+    "location": "Ubicación",
+    "ip": "Dirección IP",
+    "device": "Dispositivo",
+    "language": "Idioma"
+  },
+  "yes": "Sí",
+  "no": "Todavía no",
+  "none": "Ninguna",
+  "unknown": "No se sabe"
+}
