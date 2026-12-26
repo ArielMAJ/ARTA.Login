@@ -2,6 +2,11 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from src.app import get_app, lifespan
+from src.utils import rate_limits
+
+
+# All the tests are one address, in less than a minute
+rate_limits.REQUESTS.times = 100_000
 
 
 @pytest.fixture(scope="session")

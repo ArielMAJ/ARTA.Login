@@ -112,7 +112,7 @@ def test_a_new_person_comes_from_an_app_and_goes_back(
     page.get_by_label("Email").fill(email)
     page.get_by_label("Password", exact=True).fill(PASSWORD)
     page.get_by_role("button", name="Create account").click()
-    expect(page.get_by_text("Then you continue to Pretend")).to_be_visible()
+    expect(page.get_by_text("to continue to Pretend")).to_be_visible()
 
     page.goto(link("confirm-email", email))
     page.get_by_role("button", name="Confirm email").click()
@@ -155,7 +155,7 @@ def test_confirming_on_another_device(app, open_page, link, email):
     computer.get_by_label("Email").fill(email)
     computer.get_by_label("Password", exact=True).fill(PASSWORD)
     computer.get_by_role("button", name="Create account").click()
-    expect(computer.get_by_text("Then you continue to Pretend")).to_be_visible()
+    expect(computer.get_by_text("to continue to Pretend")).to_be_visible()
     phone.goto(link("confirm-email", email))
     phone.get_by_role("button", name="Confirm email").click()
     expect(phone.get_by_role("link", name="Continue to Pretend")).to_be_visible()
