@@ -4,7 +4,7 @@
 <h1>{{ t.confirm_title }}</h1>
 {{ parts.problem(error) }}
 {% if sent %}<p class="notice good" role="status">{{ t.sent_again }}</p>{% endif %}
-<p>{{ t.confirm_first.format(email=user.email, app=flow.app_name) }}</p>
+<p>{{ (t.confirm_unsent if error else t.confirm_first).format(email=user.email, app=flow.app_name) }}</p>
 <a class="main" href="/continue?flow={{ flow_id | urlencode }}">{{ t.confirmed_already }}</a>
 <form method="post" action="/send-confirmation" class="other">
   {{ parts.flow_field(flow_id) }}

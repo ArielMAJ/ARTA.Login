@@ -426,3 +426,21 @@ def test_the_site_needs_its_address():
     with pytest.raises(RuntimeError):
         get_site()
     assert get_app().title == "ARTA.SSO"
+
+
+async def test_a_new_account_says_that_the_email_didnt_go(browser, outbox, email):
+    outbox.status = 502
+    page = await sign_up(browser, email)
+    assert "could not be sent" in page.text and "Resend" in page.text
+    assert "link sent to" not in page.text
+    # The account exists, and is open
+    assert await is_in(browser)
+    outbox.status = 200
+    assert (await browser.post("/send-confirmation")).is_redirect
+    assert outbox.token("confirm-email")
+
+
+async def test_a_new_password_when_no_email_goes(browser, outbox, email):
+    outbox.is_down = True
+    page = await browser.post("/forgot-password", data={"email": email})
+    assert page.status_code == 503 and "could not be sent" in page.text

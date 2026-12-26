@@ -7,7 +7,6 @@ from src.configs.projects import Project
 from src.database.models.user_types import UserType
 from src.database.models.users import User
 from src.exceptions.http_exceptions import (
-    EmailNotSentException,
     InvalidPermissionLevelException,
     NotFoundException,
     UserAlreadyRegistereException,
@@ -82,12 +81,7 @@ class UserService:
         if is_last:
             await LimitService.reached(self.project, Limit.ACCOUNTS)
         if emails and user.send_email:
-            try:
-                await EmailLinkService.send_confirmation(
-                    self.project, created, flow_id=flow_id
-                )
-            except EmailNotSentException:
-                pass  # The account exists, and can ask for another email
+            await EmailLinkService.welcome(self.project, created, flow_id)
         return created
 
     async def remember_language(self, user: User, language: str | None) -> None:

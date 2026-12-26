@@ -103,6 +103,14 @@ class UserOut(BaseDBSchema):
     )
 
 
+class UserRegistered(UserOut):
+    is_email_sent: bool | None = Field(
+        None,
+        description="False when the link to confirm the email couldn't be sent. The "
+        "account exists anyway, and can ask for another. None when there was no email",
+    )
+
+
 class EmailsIn(BaseModel):
     emails: list[Annotated[EmailStr, Field(max_length=255)]] = Field(..., max_length=50)
 
