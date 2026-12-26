@@ -178,3 +178,11 @@ async def test_the_history_says_who(office, shop, apps, email):
     ]
     async with db(commit_on_exit=True):
         await (await User.get_by_id(ada.id)).delete()
+
+
+async def test_the_emails_are_of_the_app(shop, email, outbox):
+    """ARTA.Notifications knows only this service, and not each app."""
+    assert (await shop.register(email)).status_code == 200
+    [sent] = outbox.emails
+    assert sent["app"] == {"name": "Shop", "url": SITE}
+    assert sent["link"].startswith(f"{SITE}/")

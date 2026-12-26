@@ -221,6 +221,8 @@ The token says who the person is, and Redis (`REDIS_URL`) says in every request 
 
 ## Emails
 
+One key sends the emails of every app of the backoffice, each with its own name and address. For that, the project of the key has to be in the `SPEAK_FOR_APPS` of ARTA.Notifications.
+
 Optional. With [ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notifications) running and the last settings of `.env.example`, people confirm their emails and can choose a new password:
 
 | Endpoint | What |
