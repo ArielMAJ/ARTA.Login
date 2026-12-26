@@ -53,6 +53,7 @@ class App(ModelBase):
         return Project(
             id=self.slug,
             app_id=self.id,
+            name=self.name,
             app_url=self.app_url,
             login_methods=tuple(self.login_methods),
             idle_minutes=self.idle_minutes,

@@ -1,6 +1,20 @@
 {
-  "subject": "Nova conta em {app}",
-  "text": "{name} acabou de se cadastrar.",
+  "code": "pt-BR",
+  "signup": {
+    "subject": "Nova conta em {app}",
+    "text": "{name} acabou de se cadastrar."
+  },
+  "limits": {
+    "once": "Você recebe isto no máximo uma vez por dia para cada limite.",
+    "accounts": {
+      "subject": "{app} atingiu o limite de contas",
+      "text": "Ninguém mais consegue se cadastrar lá até você aumentar o limite no backoffice."
+    },
+    "online": {
+      "subject": "{app} atingiu o limite de pessoas ao mesmo tempo",
+      "text": "Ninguém mais consegue entrar lá até alguém sair, ou até você aumentar o limite no backoffice."
+    }
+  },
   "ending": "Você recebe isto porque cuida da ARTA. A página Alertas do backoffice desliga estes e-mails.",
   "methods": {
     "password": "E-mail e senha do app",
@@ -19,7 +33,8 @@
     "location": "Localização",
     "ip": "Endereço IP",
     "device": "Dispositivo",
-    "language": "Idioma"
+    "language": "Idioma",
+    "limit": "Limite"
   },
   "yes": "Sim",
   "no": "Ainda não",

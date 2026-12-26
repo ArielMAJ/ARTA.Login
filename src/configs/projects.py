@@ -57,6 +57,8 @@ class Project(BaseModel, frozen=True, extra="forbid", hide_input_in_errors=True)
     max_accounts: int | None = Field(None, ge=0)
     max_online: int | None = Field(None, ge=1)
     """People with a login that works, at the same time"""
+    name: str = ""
+    """As people see it"""
     app_url: str = ""
     """Site with the pages that the links of the emails open"""
     notifications_api_key: str = Field("", repr=False)

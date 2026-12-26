@@ -1,4 +1,6 @@
-"""The words of the email about a new account, in one file for each language."""
+"""
+The words of the emails to who takes care of the platform, in one file for each language.
+"""
 
 import json
 from pathlib import Path

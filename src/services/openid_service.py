@@ -29,6 +29,7 @@ from src.exceptions.http_exceptions import (
     SessionsUnavailableException,
 )
 from src.services.access_service import AccessService
+from src.services.limit_service import Limit, LimitService
 from src.services.signing_service import SigningService
 from src.utils import redis_client
 
@@ -167,11 +168,18 @@ class OpenIdService:
     @staticmethod
     async def remember_consent(user: User, flow: Flow) -> None:
         now = datetime.now(timezone.utc)
-        await db.session.execute(
+        added = await db.session.execute(
             insert(Consent)
             .values(user_id=user.id, app_id=flow.app_id, created_at=now, updated_at=now)
             .on_conflict_do_nothing()
         )
+        if not added.rowcount:
+            return
+        project = (await App.get_by_id(flow.app_id)).as_project()
+        # An app with accounts here tells it when it opens one
+        if LoginMethod.PASSWORD not in project.login_methods:
+            if await AccessService.is_full(project):
+                await LimitService.reached(project, Limit.ACCOUNTS)
 
     @staticmethod
     async def finish(flow_id: str, flow: Flow, user: User, login_at: int) -> str:
