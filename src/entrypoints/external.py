@@ -36,7 +36,7 @@ async def open_with(
     authorization: str = Header(""),
 ) -> ExternalOpened:
     """
-    Logs in with the code that came back from the site, of ARTA, Google or Apple. With a
+    Logs in with the code that came back from the site, of ARTA, Google, Apple or GitHub. With a
     login in the request, connects both. When something is missing, it says what, with a ticket.
     """
     current = None

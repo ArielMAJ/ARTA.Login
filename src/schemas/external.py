@@ -28,7 +28,7 @@ class ExternalTicket(BaseModel):
 class ExternalNewAccount(ExternalTicket):
     send_email: bool = Field(
         True,
-        description="Whether to send the link to confirm the email, when Google or Apple "
+        description="Whether to send the link to confirm the email, when the provider "
         "doesn't say that it is surely of the person",
     )
 
@@ -60,8 +60,8 @@ class ExternalOpened(BaseModel):
     )
     ways: list[str] = Field(
         [],
-        description="`arta`, `google` or `apple`, that already open it, `password`, and "
-        "`email`, which is a code sent to it",
+        description="`arta`, `google`, `apple` or `github`, that already open it, `password`, "
+        "and `email`, which is a code sent to it",
     )
     ticket: str | None = Field(None, description="To go on, for 10 minutes")
     email: str | None = None

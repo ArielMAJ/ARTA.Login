@@ -83,7 +83,7 @@ class NotificationsConfig:
 
 class ProvidersConfig:
     """
-    The site needs all of them. The API only needs the two ids, which are public, to know
+    The site needs all of them. The API only needs the ids, which are public, to know
     what the backoffice can turn on.
     """
 
@@ -97,6 +97,9 @@ class ProvidersConfig:
         os.getenv("APPLE_PRIVATE_KEY", "").replace("\\n", "\n").strip()
     )
     """What is inside the .p8 file, in many lines or in one with `\\n`"""
+    GITHUB_CLIENT_ID: str = os.getenv("GITHUB_CLIENT_ID", "").strip()
+    """Of an OAuth app, and not of a GitHub App"""
+    GITHUB_CLIENT_SECRET: str = os.getenv("GITHUB_CLIENT_SECRET", "").strip()
 
 
 class Config:

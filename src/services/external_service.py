@@ -1,8 +1,8 @@
 """
-Logging in to the account of an app with an account of somewhere else: ARTA, Google or
-Apple. An email alone never opens an account that already exists: the person first shows
-that it is theirs, and only then both are connected. With its password, with another login
-that already opens it, or with a code sent to its email.
+Logging in to the account of an app with an account of somewhere else: ARTA, Google,
+Apple or GitHub. An email alone never opens an account that already exists: the person
+first shows that it is theirs, and only then both are connected. With its password, with
+another login that already opens it, or with a code sent to its email.
 """
 
 import json
@@ -75,7 +75,7 @@ return 1
 
 
 class ExternalFlow(BaseModel):
-    """What an app asked, while the person is in the page of Google or Apple."""
+    """What an app asked, while the person is in the page of Google, Apple or GitHub."""
 
     provider: str
     app_id: int
@@ -176,7 +176,7 @@ class ExternalService:
     async def _redeem(
         self, app: App, code: str, verifier: str, redirect_uri: str
     ) -> Someone:
-        """Who it is, with the code of Google and Apple or with the one of ARTA."""
+        """Who it is, with the code of the others or with the one of ARTA."""
         text = await ask(lambda redis: redis.getdel(place("someone", code)))
         if text:
             asked = json.loads(text)
@@ -207,7 +207,7 @@ class ExternalService:
         )
 
     def _has_others(self) -> bool:
-        others = {LoginMethod.GOOGLE, LoginMethod.APPLE}
+        others = {LoginMethod.GOOGLE, LoginMethod.APPLE, LoginMethod.GITHUB}
         return bool(others & set(self.project.login_methods))
 
     async def _connect_to(

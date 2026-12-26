@@ -52,5 +52,6 @@ class LoginMethodsOut(BaseModel):
     arta: PlaceToLogIn | None = None
     google: PlaceToLogIn | None = None
     apple: PlaceToLogIn | None = None
+    github: PlaceToLogIn | None = None
     registration: Literal["list", "nobody", "full"] | None = None
     """What stops new accounts. Missing when everyone can have one"""

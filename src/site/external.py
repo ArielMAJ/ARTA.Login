@@ -1,5 +1,5 @@
 """
-Where an app sends a person who chose Google or Apple. They go on to there without seeing
+Where an app sends a person who chose Google, Apple or GitHub. They go on to there without seeing
 any page of this site, and come back to the app with a code that works once.
 """
 
@@ -91,6 +91,13 @@ async def back_from_google(
     return await _finish(request, providers.GOOGLE, state, code, error)
 
 
+@router.get("/github/callback")
+async def back_from_github(
+    request: Request, state: str = "", code: str = "", error: str = ""
+) -> Response:
+    return await _finish(request, providers.GITHUB, state, code, error)
+
+
 @router.post("/apple/callback")
 async def back_from_apple(
     request: Request,
@@ -118,7 +125,7 @@ async def _finish(
     if not flow or flow.provider != provider.method.value:
         return render(request, "message", 400, "flow")
     if error or not code:
-        # Closing the page of Google or Apple also comes here
+        # Closing the page of the provider also comes here
         gave_up = error in ("access_denied", "user_cancelled_authorize")
         there = flow.answer(error="access_denied" if gave_up else "server_error")
     else:

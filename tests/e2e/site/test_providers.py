@@ -1,4 +1,4 @@
-"""Opening the account of an app with Google and Apple, which here are pretend ones."""
+"""Opening the account of an app with Google, Apple and GitHub, which here are pretend ones."""
 
 import asyncio
 import json
@@ -19,7 +19,15 @@ from src.database.models.apps import App
 from src.database.models.users import User
 from src.services import provider_service
 from src.services.app_service import AppService
-from src.services.provider_service import APPLE, GOOGLE, challenge_of, name_in
+from src.services.provider_service import (
+    APPLE,
+    GITHUB,
+    GITHUB_EMAILS,
+    GITHUB_USER,
+    GOOGLE,
+    challenge_of,
+    name_in,
+)
 from src.site import external
 from src.utils import rate_limits
 from tests.e2e.entrypoints.test_apps import Caller
@@ -51,7 +59,7 @@ def pem(key) -> str:
 
 
 class Pretend:
-    """Both of them. What a test changes in `claims` and `answer` is what they say."""
+    """All of them. What a test changes in `claims` and `answer` is what they say."""
 
     def __init__(self, outbox):
         self.outbox = outbox
@@ -59,6 +67,10 @@ class Pretend:
         """What the page of the login received, by code"""
         self.claims: dict = {}
         self.answer: httpx.Response | None = None
+        self.people: dict[str, dict] = {}
+        """Who each token of GitHub is of"""
+        self.answers: dict[str, httpx.Response] = {}
+        """Of GitHub, by address"""
         self.key, self.algorithm, self.kid = SIGNING, "RS256", "first"
         self.keys_asked = 0
 
@@ -67,7 +79,7 @@ class Pretend:
         assert address.startswith(f"{provider.authorize_url}?")
         asked = {k: v[0] for k, v in parse_qs(urlsplit(address).query).items()}
         code = uuid4().hex
-        self.asked[code] = {**asked, "claims": claims, "issuer": provider.issuers[0]}
+        self.asked[code] = {**asked, "claims": claims}
         return {"state": asked["state"], "code": code}
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -81,17 +93,29 @@ class Pretend:
             )
             key = {**public, "kid": "first", "use": "sig", "alg": "RS256"}
             return httpx.Response(200, json={"keys": [key]})
-        assert url in (GOOGLE.token_url, APPLE.token_url), url
+        if url in (GITHUB_USER, GITHUB_EMAILS):
+            person = self.people[request.headers["Authorization"]]
+            what = person["user"] if url == GITHUB_USER else person["emails"]
+            return self.answers.get(url) or httpx.Response(200, json=what)
+        assert url in (GOOGLE.token_url, APPLE.token_url, GITHUB.token_url), url
         if self.answer:
             return self.answer
         form = {k: v[0] for k, v in parse_qs(request.content.decode()).items()}
         asked = self.asked.pop(form["code"], None)
         if not asked or form["redirect_uri"] != asked["redirect_uri"]:
             return httpx.Response(400, json={"error": "invalid_grant"})
+        if url == GITHUB.token_url:
+            # Without this header it answers with a form
+            assert request.headers["Accept"] == "application/json"
+            assert form["client_secret"] == "github-secret"
+            assert challenge_of(form["code_verifier"]) == asked["code_challenge"]
+            token = f"gho_{uuid4().hex}"
+            self.people[f"Bearer {token}"] = asked["claims"]
+            return httpx.Response(200, json={"access_token": token, "scope": ""})
         self._check_secret(url, form, asked)
         now = int(time.time())
         claims = {
-            "iss": asked["issuer"],
+            "iss": (GOOGLE if url == GOOGLE.token_url else APPLE).issuers[0],
             "aud": asked["client_id"],
             "iat": now,
             "exp": now + 600,
@@ -134,6 +158,8 @@ def pretend(monkeypatch, outbox):
         "APPLE_TEAM_ID": "TEAM",
         "APPLE_KEY_ID": "KEY",
         "APPLE_PRIVATE_KEY": pem(APPLE_KEY),
+        "GITHUB_CLIENT_ID": "github-id",
+        "GITHUB_CLIENT_SECRET": "github-secret",
     }.items():
         monkeypatch.setattr(Config.PROVIDERS, name, value, raising=False)
     return there
@@ -152,7 +178,7 @@ class Server(Caller):
 
     async def back(self, browser, name, came, **more):
         path = f"/external/{name}/callback"
-        if name == "google":
+        if name != "apple":
             return await browser.get(path, params={**came, **more})
         # From the page of Apple, and not from here
         headers = {"Origin": "https://appleid.apple.com"}
@@ -200,7 +226,7 @@ async def servers(open_browser, client, pretend):
                     f"{name}-{uuid4().hex[:8]}",
                     name.title(),
                     "https://one.test",
-                    ["password", "google", "apple"],
+                    ["password", "google", "apple", "github"],
                 )
                 await AppService.set_redirects(app, [BACK])
                 made.append(Server(client, app, key, pretend))
@@ -242,6 +268,90 @@ async def test_someone_new_with_apple(servers, browser):
     # And without one, the letters of a hidden address aren't a name
     other = {**me, "sub": "000.def", "email": f"x{hidden}"}
     assert (await one.enter(browser, "apple", **other))["name"] == "ARTA"
+
+
+def of_github(email, number=583231, **user) -> dict:
+    """With the emails that people have there, besides the main one."""
+    return {
+        "user": {"id": number, "login": "octo-ana", "name": "Ana Dias", **user},
+        "emails": [
+            {"email": f"old-{email}", "primary": False, "verified": True},
+            {"email": email.upper(), "primary": True, "verified": True},
+        ],
+    }
+
+
+async def test_someone_new_with_github(servers, browser, email, outbox):
+    one, _ = servers
+    before = len(outbox.emails)
+    first = await one.enter(browser, "github", **of_github(email))
+    assert (first["email"], first["name"]) == (email, "Ana Dias")
+    # It was confirmed there once, and here it is the usual link
+    assert not first["is_email_confirmed"] and len(outbox.emails) == before + 1
+    # Changing the user name, the name and the email there, the person is the same
+    renamed = of_github(f"new-{email}", login="another", name=None)
+    assert (await one.enter(browser, "github", **renamed))["id"] == first["id"]
+    # And whoever takes the user name that was left is someone else
+    taken = of_github(f"x{email}", number=99, name=None)
+    other = await one.enter(browser, "github", **taken)
+    assert other["id"] != first["id"] and other["name"] == "octo-ana"
+
+
+async def test_what_is_asked_to_github(servers, browser):
+    one, _ = servers
+    address = (await one.begin(browser, "github")).headers["location"]
+    asked = {k: v[0] for k, v in parse_qs(urlsplit(address).query).items()}
+    assert asked["scope"] == "user:email" and "nonce" not in asked
+    assert asked["redirect_uri"] == f"{SITE}/external/github/callback"
+    assert asked["code_challenge_method"] == "S256"
+
+
+async def test_an_email_of_github_opens_nothing(servers, browser, email):
+    one, _ = servers
+    await one.register(email, NEW_PASSWORD)
+    opened = (await one.open(browser, "github", **of_github(email))).json()
+    assert opened["missing"] == "password" and opened["access_token"] is None
+
+
+async def test_only_the_main_email_of_github_and_verified(servers, browser, email):
+    one, _ = servers
+    me = of_github(email)
+    for emails in (
+        [],
+        [me["emails"][0]],
+        [{"email": email, "primary": True, "verified": False}],
+        [{"email": email, "primary": True, "verified": "true"}],
+        [None, "x"],
+    ):
+        refused = await one.open(browser, "github", **{**me, "emails": emails})
+        assert refused.json()["detail"][0]["type"] == "no_email", emails
+
+
+async def test_answers_of_github_that_do_not_count(servers, browser, pretend, email):
+    one, _ = servers
+    me = of_github(email)
+    for wrong in (None, "583231", True, 0, 1.5):
+        body = await one.code(browser, "github", **of_github(email, number=wrong))
+        assert body["error"] == "server_error", wrong
+    for url in (GITHUB_USER, GITHUB_EMAILS):
+        for answer in (
+            httpx.Response(401, json={"message": "Bad credentials"}),
+            httpx.Response(200, json="x"),
+            httpx.Response(200, text="<html>"),
+        ):
+            pretend.answers = {url: answer}
+            body = await one.code(browser, "github", **me)
+            assert body["error"] == "server_error"
+    for answer in (
+        # It says what is wrong with a 200
+        {"error": "bad_verification_code"},
+        {"error": "x", "access_token": "gho_x"},
+        {"access_token": None},
+        {"access_token": "a\r\nX: b"},
+    ):
+        pretend.answer = httpx.Response(200, json=answer)
+        body = await one.code(browser, "github", **me)
+        assert body["error"] == "server_error", answer
 
 
 def test_what_apple_sends_as_a_name():
@@ -322,6 +432,7 @@ async def test_giving_up(servers, browser):
     for name, error in (
         ("google", "access_denied"),
         ("apple", "user_cancelled_authorize"),
+        ("github", "access_denied"),
     ):
         begun = await one.begin(browser, name)
         state = parse_qs(urlsplit(begun.headers["location"]).query)["state"][0]
@@ -425,7 +536,6 @@ async def test_only_to_where_the_app_said(servers, browser):
         answer = answer_of(await one.begin(browser, "google", **wrong))
         assert answer["error"] == "invalid_request"
     assert (await one.begin(browser, "facebook")).status_code == 404
-    assert (await one.begin(browser, "github")).status_code == 404
 
 
 async def test_codes(servers, browser, gmail, open_browser):
@@ -463,6 +573,7 @@ async def test_turned_off(servers, browser, gmail, monkeypatch):
     answer = await one.ask("POST", "/auth/external/open", json=body)
     assert answer.status_code == 403
     assert (await one.begin(browser, "google")).status_code == 400
+    assert (await one.begin(browser, "github")).status_code == 400
     monkeypatch.setattr(Config.PROVIDERS, "APPLE_PRIVATE_KEY", "", raising=False)
     there = answer_of(await one.begin(browser, "apple"))
     assert there["error"] == "temporarily_unavailable"
@@ -493,13 +604,17 @@ async def test_what_the_app_shows(servers, monkeypatch):
     one, _ = servers
     monkeypatch.setattr(Config, "ARTA_SITE_URL", "https://site.test")
     assert (await one.ask("GET", "/auth/methods")).json() == {
-        "methods": ["password", "google", "apple"],
+        "methods": ["password", "google", "github", "apple"],
         "google": {
             "authorize_url": "https://site.test/external/google",
             "client_id": one.site.slug,
         },
         "apple": {
             "authorize_url": "https://site.test/external/apple",
+            "client_id": one.site.slug,
+        },
+        "github": {
+            "authorize_url": "https://site.test/external/github",
             "client_id": one.site.slug,
         },
     }
@@ -518,7 +633,12 @@ async def test_the_cookie_comes_back_with_the_form_of_apple(
 
 async def test_other_forms_still_have_to_come_from_the_site(browser):
     headers = {"Origin": "https://appleid.apple.com"}
-    for path in ("/login", "/external/apple", "/external/google/callback"):
+    for path in (
+        "/login",
+        "/external/apple",
+        "/external/google/callback",
+        "/external/github/callback",
+    ):
         answer = await browser.post(path, data={}, headers=headers)
         assert answer.status_code == 403, path
 
