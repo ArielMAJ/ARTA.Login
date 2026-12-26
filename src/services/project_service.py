@@ -6,6 +6,7 @@ it.
 from uuid import UUID
 
 from fastapi_async_sqlalchemy import db
+from sqlalchemy import or_, select
 
 from src.configs.projects import LoginMethod, WhoEnters
 from src.database.models.app_changes import AppChange
@@ -13,6 +14,7 @@ from src.database.models.apps import App, AppKey
 from src.database.models.users import User
 from src.schemas.projects import (
     Access,
+    AccountOut,
     ChangeOut,
     KeyOut,
     NewKeyOut,
@@ -31,6 +33,7 @@ from src.services.session_service import SessionService
 
 MOST_KEYS = 5
 NEWEST = 20
+MOST_ACCOUNTS = 50
 
 
 class ProjectService:
@@ -64,6 +67,24 @@ class ProjectService:
             )
             for app in apps
         ]
+
+    @staticmethod
+    async def accounts(app: App, ids: list[int], email: str) -> list[AccountOut]:
+        """Only of this app, also when an id is of another one."""
+        which = []
+        if ids:
+            which.append(User.id.in_(ids))
+        if email:
+            which.append(User.email.icontains(email, autoescape=True))
+        if not which:
+            return []
+        found = await db.session.scalars(
+            select(User)
+            .where(User.app_id == app.id, or_(*which))
+            .order_by(User.email)
+            .limit(len(ids) + (MOST_ACCOUNTS if email else 0))
+        )
+        return [AccountOut.model_validate(user) for user in found.unique()]
 
     @staticmethod
     async def add(new: ProjectIn) -> NewKeyOut:
