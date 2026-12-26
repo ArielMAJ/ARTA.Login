@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 import httpx
@@ -65,6 +66,12 @@ class NotificationService:
         }
         if language:
             body["language"] = language
+        if project.app_id and not project.notifications_api_key:
+            # One key sends the emails of every app, each with its name and address
+            parts = urlsplit(settings.app_url)
+            url = f"{parts.scheme}://{parts.netloc}"
+            name = "".join(mark for mark in project.name if mark not in '<>"')
+            body["app"] = {"name": name[:60], "url": url}
         headers = {"API-KEY": settings.api_key}
         if Config.NOTIFICATIONS.BYPASS_SECRET:
             headers["x-vercel-protection-bypass"] = Config.NOTIFICATIONS.BYPASS_SECRET

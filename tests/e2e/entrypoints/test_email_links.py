@@ -271,3 +271,8 @@ async def test_secrets_stay_out_of_the_log_and_the_database(client, outbox, capf
     assert "Email reset-password sent" in output
     for secret in (token, "refused", NEW_PASSWORD, PASSWORD):
         assert secret not in output
+
+
+async def test_a_project_of_the_settings_speaks_for_itself(client, outbox):
+    await register(client)
+    assert "app" not in outbox.emails[0]

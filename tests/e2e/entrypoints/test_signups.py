@@ -83,6 +83,7 @@ async def test_an_account_with_a_password(servers, email, told):
     assert (await register(servers[0], email)).status_code == 200
     [sent] = told
     assert sent["subject"] == sent["title"] == "New account in One"
+    assert sent["sender"] == "ARTA SSO"
     assert sent["text"] == "Ana Souza just registered."
     assert sent["parts"][0]["title"] == "Ana Souza"
     assert sent["idempotency_key"].startswith("signup:")

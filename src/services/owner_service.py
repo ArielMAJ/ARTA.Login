@@ -17,6 +17,7 @@ from src.languages import DEFAULT, LANGUAGES
 
 TIMEOUT_SECONDS = 30
 LONGEST = 1000
+SENDER = "ARTA SSO"
 
 
 async def _post(url: str, body: dict, headers: dict[str, str]) -> httpx.Response:
@@ -60,6 +61,7 @@ class OwnerService:
             for name, value in said.items()
         ]
         body = {
+            "sender": SENDER,
             "subject": subject,
             "title": subject,
             "text": text,
