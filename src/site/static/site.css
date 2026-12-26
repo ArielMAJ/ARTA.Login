@@ -166,6 +166,7 @@ form.other { margin-bottom: 0; }
 .account form { flex: none; }
 .apps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .apps a { display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px solid var(--soft-line); border-radius: 14px; color: var(--text); text-decoration: none; }
+hr { height: 1px; margin: 16px 0; border: 0; background: var(--soft-line); }
 .apps a:hover { border-color: var(--accent); }
 .initial { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-size: 20px; font-weight: 700; }
 .app { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }

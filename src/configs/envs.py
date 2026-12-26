@@ -130,6 +130,17 @@ class Config:
         if key.strip()
     )
     """Of the keys of the backoffice, which changes every app. Never the keys"""
+    ADMIN_IDS: tuple[str, ...] = tuple(
+        one.strip().lower()
+        for one in os.getenv("ADMIN_IDS", "").split(",")
+        if one.strip()
+    )
+    """
+    Public ids of the ARTA accounts that enter the backoffice, the same as in its server.
+    Only they see it in the list of apps. Letting them in is up to the backoffice
+    """
+    ADMIN_APP: str = os.getenv("ADMIN_APP", "").strip() or "backoffice"
+    """Id of the app that is only shown to them"""
     OWNER_LANGUAGE: str = os.getenv("OWNER_LANGUAGE", "").strip() or "en"
     """Of the emails to who takes care of the platform"""
     PROJECTS: tuple[Project, ...] = read_projects(os.getenv("PROJECTS", ""))
