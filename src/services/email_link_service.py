@@ -50,6 +50,18 @@ class EmailLinkService:
         await cls._send_link(project, user, "confirm", language, flow_id)
 
     @classmethod
+    async def welcome(cls, project: Project, user: User, flow_id: str = "") -> None:
+        """
+        The first email of a new account, which exists even if it fails. Then whoever
+        shows the account says it, and the person can ask for another one.
+        """
+        try:
+            await cls.send_confirmation(project, user, flow_id=flow_id)
+            user.is_email_sent = True
+        except EmailNotSentException:
+            user.is_email_sent = False
+
+    @classmethod
     async def confirm(cls, project: Project, token: str) -> None:
         user_id = await cls._use(project, token, "confirm")
         await db.session.execute(
@@ -64,9 +76,13 @@ class EmailLinkService:
         language: str | None = None,
         flow_id: str = "",
     ) -> None:
-        """Ends the same way whether or not there is an account."""
+        """
+        Ends the same way whether or not there is an account. So a service that is down
+        is found before looking for one, and then everyone gets the same error.
+        """
         cls._require_emails(project)
         started = time.monotonic()
+        await NotificationService.require_working()
         user = await User.get_by_email(email, project.app_id)
         if user and user.can_enter:
             try:

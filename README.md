@@ -158,7 +158,7 @@ An app that keeps its accounts here doesn't need a library. Its server sends the
 | --- | --- |
 | `GET /auth/methods` | With `arta`, `google` and `apple`, where to send the person and the `client_id` |
 | `POST /auth/external/open` | With `code`, `code_verifier` and `redirect_uri`. Answers with a token, or says what is `missing` and gives a `ticket` |
-| `POST /auth/external/create` | `missing: "account"`: creates it, with the `ticket` |
+| `POST /auth/external/create` | `missing: "account"`: creates it, with the `ticket`. `is_email_sent` says if the link to confirm it went out |
 | `POST /auth/external/connect` | `missing: "password"`: the email already has an account in the app. Connects both, with the `ticket` and its password |
 | `GET /auth/external`, `POST /auth/external/disconnect` | What is connected to the account that is logged in |
 
@@ -220,6 +220,8 @@ The token says who the person is, and Redis (`REDIS_URL`) says in every request 
 - Without Redis nobody gets in (503). `GET /ready` says if it works, so check it after connecting one. On a server, use one with TLS (`rediss://`).
 
 ## Emails
+
+When an email can't be sent, the answer is a 503 with the type `email_not_sent`, for the app to say it. A new account is created anyway, and answers with `is_email_sent: false`. Asking for a new password gives that error only when ARTA.Notifications doesn't answer, which is checked before looking for the account. A failure after that only goes to the log, as saying it would show who has an account.
 
 One key sends the emails of every app of the backoffice, each with its own name and address. For that, the project of the key has to be in the `SPEAK_FOR_APPS` of ARTA.Notifications.
 

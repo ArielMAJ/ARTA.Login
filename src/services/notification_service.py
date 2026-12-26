@@ -38,6 +38,26 @@ class NotificationService:
             return None
         return Settings(common.URL, api_key, app_url)
 
+    @staticmethod
+    async def require_working() -> None:
+        """Fails when the service doesn't answer, before anything is known of who asks."""
+        settings = Config.NOTIFICATIONS
+        headers = {}
+        if settings.BYPASS_SECRET:
+            headers["x-vercel-protection-bypass"] = settings.BYPASS_SECRET
+        try:
+            async with httpx.AsyncClient(
+                transport=httpx.AsyncHTTPTransport(retries=2), timeout=TIMEOUT_SECONDS
+            ) as client:
+                response = await client.get(f"{settings.URL}/health", headers=headers)
+            if response.status_code == 200:
+                return
+            problem = str(response.status_code)
+        except httpx.HTTPError as error:
+            problem = type(error).__name__
+        logger.error(f"ARTA.Notifications isn't working: {problem}")
+        raise EmailNotSentException()
+
     @classmethod
     async def send(
         cls,
