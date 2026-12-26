@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 
 from src.database.models.users import User
 from src.schemas.external import (
@@ -11,7 +11,8 @@ from src.schemas.external import (
     ExternalNewAccount,
     ExternalOpened,
     ExternalProvider,
-    ExternalTicketAndPassword,
+    ExternalProof,
+    ExternalTicket,
 )
 from src.services.auth import AuthService
 from src.services.external_service import ExternalService
@@ -48,7 +49,10 @@ async def open_with(
     if opened.user:
         return await _enter(project, opened.user)
     return ExternalOpened(
-        missing=opened.missing, ticket=opened.ticket, email=opened.email
+        missing=opened.missing,
+        ways=opened.ways,
+        ticket=opened.ticket,
+        email=opened.email,
     )
 
 
@@ -62,12 +66,26 @@ async def create(
     return answer.model_copy(update={"is_email_sent": user.is_email_sent})
 
 
+@router.post("/code", status_code=status.HTTP_204_NO_CONTENT)
+async def send_code(project: CurrentProject, given: ExternalTicket) -> None:
+    """To the email of the account that already exists, for who has no other way."""
+    await ExternalService(project).send_code(given.ticket)
+
+
 @router.post("/connect")
-async def connect(
-    project: CurrentProject,
-    given: ExternalTicketAndPassword,
-) -> ExternalOpened:
-    user = await ExternalService(project).connect(given.ticket, given.password.strip())
+async def connect(project: CurrentProject, given: ExternalProof) -> ExternalOpened:
+    if not given.is_one():
+        raise HTTPException(422, [{"msg": "Send one proof."}])
+    service = ExternalService(project)
+    if given.login:
+        login = given.login
+        user = await service.connect_with_login(
+            given.ticket, login.code, login.code_verifier, login.redirect_uri
+        )
+    elif given.email_code is not None:
+        user = await service.connect_with_code(given.ticket, given.email_code)
+    else:
+        user = await service.connect(given.ticket, given.password.strip())
     return await _enter(project, user)
 
 

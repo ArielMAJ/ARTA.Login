@@ -33,8 +33,21 @@ class ExternalNewAccount(ExternalTicket):
     )
 
 
-class ExternalTicketAndPassword(ExternalTicket):
-    password: str = Field(..., max_length=128)
+class ExternalProof(ExternalTicket):
+    """One way to show that the account that already exists is of the same person."""
+
+    password: str | None = Field(None, max_length=128)
+    login: ExternalCode | None = Field(
+        None, description="With another account, which already opens this one"
+    )
+    email_code: str | None = Field(
+        None, max_length=20, description="The one that `/auth/external/code` sent"
+    )
+
+    def is_one(self) -> bool:
+        """Not a validator, as its error would repeat the password"""
+        given = (self.password, self.login, self.email_code)
+        return sum(proof is not None for proof in given) == 1
 
 
 class ExternalOpened(BaseModel):
@@ -42,8 +55,13 @@ class ExternalOpened(BaseModel):
     expires_at: datetime | None = None
     missing: str | None = Field(
         None,
-        description="`password` of the account that has this email, or `account`, which "
-        "has to be created",
+        description="`password` when an account already has this email, and `ways` says "
+        "how to show that it is theirs. `account` when it has to be created",
+    )
+    ways: list[str] = Field(
+        [],
+        description="`arta`, `google`, `apple` or `github`, that already open it, `password`, "
+        "and `email`, which is a code sent to it",
     )
     ticket: str | None = Field(None, description="To go on, for 10 minutes")
     email: str | None = None
