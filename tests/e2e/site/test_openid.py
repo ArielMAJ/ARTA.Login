@@ -194,9 +194,9 @@ async def test_a_new_person_confirms_the_email_and_goes_back(
     created = await browser.post("/signup", data=form)
     assert created.headers["location"] == f"/continue?flow={flow}"
     waiting = await browser.get(created.headers["location"])
-    assert "Then you continue to One" in waiting.text
+    assert "to continue to One" in waiting.text
     refused = await browser.post("/continue", data={"flow": flow, "answer": "yes"})
-    assert "Then you continue to One" in refused.text, "it went without confirming"
+    assert "to continue to One" in refused.text, "it went without confirming"
 
     link = outbox.emails[-1]["link"]
     token, _, sent_flow = link.split("#token=")[1].partition("&flow=")
