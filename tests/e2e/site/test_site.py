@@ -157,14 +157,14 @@ async def test_one_email_is_one_account(open_browser, email):
 
 async def test_confirm_from_another_device(open_browser, browser, outbox, email):
     await sign_up(browser, email)
-    assert "Send again" in (await browser.get("/")).text
+    assert "Resend" in (await browser.get("/")).text
     token = outbox.token("confirm-email")
     phone = open_browser()
     await phone.get("/confirm-email")
-    assert "Send again" in (await browser.get("/")).text, "opening it confirmed it"
+    assert "Resend" in (await browser.get("/")).text, "opening it confirmed it"
     done = await phone.post("/confirm-email", data={"token": token})
     assert "Your email is confirmed" in done.text
-    assert "Send again" not in (await browser.get("/")).text
+    assert "Resend" not in (await browser.get("/")).text
     again = await phone.post("/confirm-email", data={"token": token})
     assert again.status_code == 400
     assert not await is_in(phone), "confirming doesn't log in"
