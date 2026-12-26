@@ -64,6 +64,14 @@
   "delete_forever_button": "Eliminar mi cuenta de forma permanente",
   "delete_login": "Inicie sesión para verificar que esta cuenta le pertenece.",
   "current_password": "Contraseña actual",
+  "edit_account": "Editar cuenta",
+  "account_title": "Su cuenta",
+  "name_hint": "Las aplicaciones reciben este nombre cuando inicia sesión. Las que ya usa pueden conservar el anterior.",
+  "save": "Guardar",
+  "name_changed": "Su nombre fue cambiado.",
+  "change_password": "Contraseña",
+  "other_devices": "Se cerrará la sesión de la cuenta ARTA en sus otros dispositivos.",
+  "password_changed": "Su contraseña fue cambiada.",
   "privacy_page": {
     "intro": "La cuenta ARTA ofrece un acceso único a varias aplicaciones. Conservamos solo los datos necesarios para esa finalidad. No vendemos datos, no mostramos anuncios y no lo rastreamos en otros sitios.",
     "parts": [

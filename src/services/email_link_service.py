@@ -102,6 +102,13 @@ class EmailLinkService:
         )
         await cls.forget_links(user_id)
         await db.session.commit()
+        await cls.tell_password_changed(project, email, name, language)
+
+    @staticmethod
+    async def tell_password_changed(
+        project: Project, email: str, name: str, language: str | None
+    ) -> None:
+        """So that the owner of the account finds out when it was someone else."""
         if not NotificationService.settings_of(project):
             return
         try:
@@ -116,6 +123,14 @@ class EmailLinkService:
             )
         except EmailNotSentException:
             pass  # The password was changed anyway
+
+    @staticmethod
+    async def forget_reset(user_id: int) -> None:
+        await db.session.execute(
+            delete(EmailToken).where(
+                EmailToken.user_id == user_id, EmailToken.purpose == "reset"
+            )
+        )
 
     @staticmethod
     async def forget_links(user_id: int) -> None:

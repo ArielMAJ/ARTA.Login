@@ -64,6 +64,14 @@
   "delete_forever_button": "Permanently delete my account",
   "delete_login": "Log in to verify that this account belongs to you.",
   "current_password": "Current password",
+  "edit_account": "Edit account",
+  "account_title": "Your account",
+  "name_hint": "Applications receive this name when you log in. Those you already use may keep the previous one.",
+  "save": "Save",
+  "name_changed": "Your name was changed.",
+  "change_password": "Password",
+  "other_devices": "Your other devices will be logged out of the ARTA account.",
+  "password_changed": "Your password was changed.",
   "privacy_page": {
     "intro": "The ARTA account provides a single login for multiple applications. We keep only the data required for this purpose. We do not sell data, display advertising or track you on other websites.",
     "parts": [

@@ -59,6 +59,33 @@ def test_reset_the_password_and_change_the_language_midway(open_page, link, emai
     expect(page.get_by_role("heading", name="Suas aplicações")).to_be_visible()
 
 
+@pytest.mark.parametrize("size", [PHONE, COMPUTER], ids=["phone", "computer"])
+def test_change_the_name_and_the_password(open_page, email, size):
+    page = open_page(size)
+    sign_up(page, email)
+    page.get_by_role("link", name="Edit account").click()
+    page.get_by_label("Full name").fill("Ana Lima")
+    page.get_by_role("button", name="Save").click()
+    expect(page.get_by_role("status")).to_contain_text("name was changed")
+    expect(page.get_by_label("Full name")).to_have_value("Ana Lima")
+
+    page.get_by_label("Current password").fill("Wrong-password-1!")
+    page.get_by_label("New password").fill(NEW_PASSWORD)
+    page.get_by_role("button", name="Change password").click()
+    expect(page.get_by_role("alert")).to_contain_text("Incorrect password")
+    expect(page.get_by_role("alert")).to_be_in_viewport()
+    page.problems.clear()
+    page.get_by_label("Current password").fill(PASSWORD)
+    page.get_by_label("New password").fill(NEW_PASSWORD)
+    page.get_by_role("button", name="Change password").click()
+    expect(page.get_by_role("status")).to_contain_text("password was changed")
+    expect(page.get_by_role("status")).to_be_in_viewport()
+
+    page.get_by_role("link", name="Your applications").click()
+    expect(page.get_by_text("Ana Lima")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth") <= size["width"]
+
+
 def test_a_link_without_its_token(open_page):
     page = open_page()
     page.goto("/confirm-email")

@@ -1,5 +1,8 @@
 from typing import Dict, List, Union
 
+from fastapi.concurrency import run_in_threadpool
+from fastapi_async_sqlalchemy import db
+
 from src.configs.projects import Project
 from src.database.models.user_types import UserType
 from src.database.models.users import User
@@ -14,6 +17,7 @@ from src.services.access_service import AccessService
 from src.services.email_link_service import EmailLinkService
 from src.services.limit_service import Limit, LimitService
 from src.services.notification_service import NotificationService
+from src.utils.auth_util import get_password_hash
 from src.utils.enums import UserTypeEnum
 
 
@@ -131,6 +135,21 @@ class UserService:
             **updated_user.model_dump(exclude={"current_password"}),
             # Ends every session, also the ones of whoever had the old password
             session_version=user.session_version + 1,
+        )
+
+    async def change_password(
+        self, user: User, password: str, language: str | None = None
+    ) -> None:
+        """Logs out everywhere, and no link that was already sent changes it back."""
+        email, name = user.email, user.name
+        await EmailLinkService.forget_reset(user.id)
+        await user.update(
+            password=await run_in_threadpool(get_password_hash, password),
+            session_version=user.session_version + 1,
+        )
+        await db.session.commit()
+        await EmailLinkService.tell_password_changed(
+            self.project, email, name, language
         )
 
     async def delete_user(self, user_id: int):
