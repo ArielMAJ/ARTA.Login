@@ -23,6 +23,7 @@ from src.services.provider_service import APPLE, GOOGLE, challenge_of, name_in
 from src.site import external
 from src.utils import rate_limits
 from tests.e2e.entrypoints.test_apps import Caller
+from tests.e2e.site.test_external import set_rules
 from tests.e2e.site.test_openid import BACK, Client, answer_of
 from tests.e2e.site.test_site import (
     NEW_PASSWORD,
@@ -528,3 +529,32 @@ async def test_beginning_too_many(servers, browser, monkeypatch):
     answers = [await one.begin(browser, "google") for _ in range(3)]
     assert [answer.status_code for answer in answers] == [303, 303, 429]
     assert "Too many tries" in answers[2].text
+
+
+@pytest.mark.parametrize("where", ["google", "apple"])
+async def test_the_rules_of_who_gets_in_hold_here_too(servers, browser, gmail, where):
+    one, _ = servers
+    who = {"sub": f"rules-{where}", "email": gmail}
+
+    async def why() -> str:
+        answer = await one.open(browser, where, **who)
+        assert answer.status_code == 403, answer.text
+        return answer.json()["detail"][0]["type"]
+
+    await set_rules(one, who_registers="nobody")
+    assert await why() == "registration_closed"
+    await set_rules(one, who_registers="list", allowed_emails=["a@example.com"])
+    assert await why() == "not_invited"
+    await set_rules(one, allowed_emails=[gmail])
+    ticket = (await one.open(browser, where, **who)).json()["ticket"]
+    await set_rules(one, max_accounts=0)
+    full = await one.go_on("create", ticket=ticket)
+    assert full.json()["detail"][0]["type"] == "accounts_full"
+    # Who already has an account goes on, unless only the list can log in
+    await set_rules(one, max_accounts=None)
+    await one.enter(browser, where, **who)
+    await set_rules(one, who_registers="nobody")
+    back = await one.open(browser, where, **who)
+    assert back.json()["access_token"]
+    await set_rules(one, who_enters="list", allowed_emails=["a@example.com"])
+    assert await why() == "not_allowed"

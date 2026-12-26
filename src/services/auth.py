@@ -16,6 +16,7 @@ from src.exceptions.http_exceptions import (
     InvalidPermissionLevelException,
     LoggedInElsewhereException,
 )
+from src.services.access_service import AccessService
 from src.services.session_service import SessionService, SessionState
 from src.utils.auth_util import (
     get_password_hash,
@@ -53,7 +54,8 @@ class AuthService:
 
     @staticmethod
     async def start_session(project: Project, user: User) -> tuple[str, datetime]:
-        """Returns the token and when it ends."""
+        """Returns the token and when it ends. Every way to log in ends here."""
+        AccessService.require_enter(project, user.email)
         expires_at = datetime.now(timezone.utc) + timedelta(minutes=project.max_minutes)
         to_encode = {
             # What it opens. The other projects refuse it
@@ -99,6 +101,9 @@ class AuthService:
         ):
             raise CredentialsException()
         if not user.can_enter:
+            raise CredentialsException()
+        # Whoever leaves the list also leaves the app
+        if not AccessService.can_enter(project, user.email):
             raise CredentialsException()
         # Last, so that only who could get in keeps the login going
         state = await SessionService.use(project, user.id, payload["jti"])

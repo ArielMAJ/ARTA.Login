@@ -25,6 +25,19 @@ class LoginMethod(StrEnum):
     APPLE = "apple"
 
 
+class WhoRegisters(StrEnum):
+    EVERYONE = "everyone"
+    LIST = "list"
+    """Only the emails in the list"""
+    NOBODY = "nobody"
+
+
+class WhoEnters(StrEnum):
+    EVERYONE = "everyone"
+    """Who has an account"""
+    LIST = "list"
+
+
 class Project(BaseModel, frozen=True, extra="forbid", hide_input_in_errors=True):
     id: str = Field(pattern=r"^[a-z0-9-]{1,40}$")
     keys_sha256: tuple[str, ...] = Field(repr=False, default=())
@@ -38,6 +51,12 @@ class Project(BaseModel, frozen=True, extra="forbid", hide_input_in_errors=True)
     """And this long after it started, even if used"""
     one_login: bool = True
     """A new login ends the one that the account had in this project"""
+    who_registers: WhoRegisters = WhoRegisters.EVERYONE
+    who_enters: WhoEnters = WhoEnters.EVERYONE
+    allowed_emails: frozenset[str] = Field(repr=False, default=frozenset())
+    max_accounts: int | None = Field(None, ge=0)
+    max_online: int | None = Field(None, ge=1)
+    """People with a login that works, at the same time"""
     app_url: str = ""
     """Site with the pages that the links of the emails open"""
     notifications_api_key: str = Field("", repr=False)

@@ -149,6 +149,10 @@
     "origin": "This form expired. Try again.",
     "app": "This app isn't set up right to use the ARTA account. Tell who takes care of it.",
     "flow": "This login took too long or was already used. Go back to the app and try again.",
-    "password_wrong": "This password is wrong."
+    "password_wrong": "This password is wrong.",
+    "registration_closed": "This app isn't taking new people for now.",
+    "not_invited": "Only people who were invited can use this app. Ask who takes care of it to add your email.",
+    "accounts_full": "This app has no more room for new people for now.",
+    "not_allowed": "Your account can't log in to this app for now. Talk to who takes care of it."
   }
 }
