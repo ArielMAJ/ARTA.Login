@@ -304,7 +304,7 @@ async def test_an_app_without_accounts_here(servers, person, email):
     one, _ = servers
     await set_rules(one, login_methods=["arta"], who_registers="nobody")
     page = await one.site.ask(person)
-    assert page.status_code == 403 and "taking new people" in page.text
+    assert page.status_code == 403 and "currently unavailable" in page.text
     silent = await one.site.ask(person, prompt="none")
     assert "error=" in silent.headers["location"]
     await set_rules(one, who_registers="list", allowed_emails=[email])
@@ -313,4 +313,4 @@ async def test_an_app_without_accounts_here(servers, person, email):
     await set_rules(one, who_registers="nobody")
     assert "code=" in (await one.site.ask(person)).headers["location"]
     await set_rules(one, who_enters="list", allowed_emails=["other@example.com"])
-    assert "can&#39;t log in" in (await one.site.ask(person)).text
+    assert "not authorized to access" in (await one.site.ask(person)).text
