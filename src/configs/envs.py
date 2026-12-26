@@ -99,15 +99,6 @@ class ProvidersConfig:
     """What is inside the .p8 file, in many lines or in one with `\\n`"""
 
 
-class AlertsConfig:
-    """ARTA.Alerts, which tells the owner about new accounts. Without it nobody is told"""
-
-    URL: str = os.getenv("ALERTS_URL", "").rstrip("/")
-    API_KEY: str = os.getenv("ALERTS_API_KEY", "")
-    BYPASS_SECRET: str = os.getenv("ALERTS_BYPASS_SECRET", "")
-    """Opens Vercel's protection of the service. Only needed on Vercel."""
-
-
 class Config:
     """Base configuration."""
 
@@ -125,7 +116,6 @@ class Config:
     LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
     DATABASE: DatabaseConfig = DatabaseConfig()
     NOTIFICATIONS: NotificationsConfig = NotificationsConfig()
-    ALERTS: AlertsConfig = AlertsConfig()
     AUTH: AuthConfig = AuthConfig()
     PROVIDERS: ProvidersConfig = ProvidersConfig()
     SITE_URL: str = os.getenv("SITE_URL", "").rstrip("/")
@@ -140,6 +130,8 @@ class Config:
         if key.strip()
     )
     """Of the keys of the backoffice, which changes every app. Never the keys"""
+    OWNER_LANGUAGE: str = os.getenv("OWNER_LANGUAGE", "").strip() or "en"
+    """Of the emails about new accounts, to who takes care of the platform"""
     PROJECTS: tuple[Project, ...] = read_projects(os.getenv("PROJECTS", ""))
 
 

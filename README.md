@@ -237,7 +237,9 @@ On Vercel, each new version updates the database by itself before its first requ
 
 ### New accounts
 
-[ARTA.Alerts](https://github.com/ArielMAJ/ARTA.Alerts) gets each new account (`ALERTS_URL` and `ALERTS_API_KEY`), and emails who takes care of the platform as the backoffice says. The server of an app sends who the person is, encoded as in an address: `X-Person-IP`, `X-Person-Location` and `X-Person-Device` (the `User-Agent`). Without them, the email says that they aren't known. A new account never fails because of this.
+Each new account sends an email at once to who takes care of the platform (`REPORTS_TO` of [ARTA.Notifications](https://github.com/ArielMAJ/ARTA.Notifications)), with who it is, the app, how the person registered, and from where. `GET` and `PUT /alerts` show, turn on and turn off these emails, with the key of the backoffice.
+
+The server of an app sends who the person is, encoded as in an address: `X-Person-IP`, `X-Person-Location` and `X-Person-Device` (the `User-Agent`). Without them, the email says that they aren't known. A new account never fails because of this email.
 
 ## Testing
 

@@ -84,7 +84,7 @@
           "Your logins that are open, for up to 8 hours.",
           "How many times each internet address and email tried something, for up to 1 hour, to stop attacks. The address and email aren't readable there.",
           "The links of the emails, for 1 hour to choose a password and 24 hours to confirm.",
-          "When you create an account, whoever takes care of ARTA can get an email with your name, email, internet address, approximate place and type of device, to notice abuse. Our system deletes its copy as soon as that email goes out."
+          "When you create an account, whoever takes care of ARTA can get an email with your name, email, internet address, approximate place and type of device, to notice abuse. Our system keeps no copy of that email."
         ]
       },
       {

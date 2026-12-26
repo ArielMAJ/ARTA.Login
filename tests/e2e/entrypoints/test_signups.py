@@ -1,12 +1,15 @@
-"""What ARTA.Alerts is told about each new account."""
+"""The email about each new account."""
+
+from uuid import uuid4
 
 import httpx
 import pytest
 
 from src.configs.envs import Config
+from src.languages import LANGUAGES
 from src.services import signup_service
 from src.services.notification_service import NotificationService
-from src.utils.visitors import device_of
+from tests.e2e.entrypoints.test_projects import Caller, apps, database, office
 from tests.e2e.site.test_external import person, servers
 from tests.e2e.site.test_site import (
     NEW_PASSWORD,
@@ -18,12 +21,23 @@ from tests.e2e.site.test_site import (
     sign_up,
 )
 
-__all__ = ["browser", "email", "open_browser", "outbox", "person", "servers"]
+__all__ = [
+    "apps",
+    "browser",
+    "database",
+    "email",
+    "office",
+    "open_browser",
+    "outbox",
+    "person",
+    "servers",
+]
 pytestmark = pytest.mark.anyio
 ANDROID = (
     "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/140.0 Mobile Safari/537.36"
 )
+WHAT = {name: field for field, name in LANGUAGES["en"]["fields"].items()}
 PERSON = {
     "X-Person-IP": "203.0.113.7",
     "X-Person-Location": "S%C3%A3o%20Paulo%2C%20SP%2C%20BR",
@@ -33,20 +47,25 @@ PERSON = {
 
 @pytest.fixture
 def told(monkeypatch):
-    """The accounts that were told. The emails for the people aren't sent."""
-    accounts: list[dict] = []
+    """The emails about accounts. The ones for the people aren't sent."""
+    emails: list[dict] = []
 
     async def send(url, body, headers):
-        assert (url, headers) == ("http://alerts/signups", {"API-KEY": "key"})
-        accounts.append(body)
+        assert (url, headers) == ("http://mail/reports", {"API-KEY": "key"})
+        # Another address would be refused there
+        assert "to" not in body
+        [part] = body["parts"]
+        emails.append({**body, **{WHAT[row]: value for row, value in part["rows"]}})
         return httpx.Response(200)
 
     monkeypatch.setattr(signup_service, "_send", send)
+    # A switch of only this test
+    monkeypatch.setattr(signup_service, "SIGNUP_EMAILS", uuid4().hex)
     monkeypatch.setattr(NotificationService, "settings_of", lambda _: None)
-    monkeypatch.setattr(Config.ALERTS, "URL", "http://alerts")
-    monkeypatch.setattr(Config.ALERTS, "API_KEY", "key")
-    monkeypatch.setattr(Config.ALERTS, "BYPASS_SECRET", "")
-    return accounts
+    monkeypatch.setattr(Config.NOTIFICATIONS, "URL", "http://mail")
+    monkeypatch.setattr(Config.NOTIFICATIONS, "API_KEY", "key")
+    monkeypatch.setattr(Config.NOTIFICATIONS, "BYPASS_SECRET", "")
+    return emails
 
 
 async def register(server, email, headers=PERSON):
@@ -59,53 +78,46 @@ async def register(server, email, headers=PERSON):
 
 async def test_an_account_with_a_password(servers, email, told):
     assert (await register(servers[0], email)).status_code == 200
-    [account] = told
-    number, app = account.pop("account"), account.pop("app")
-    assert number and app.startswith("one-")
-    assert account == {
-        "app_name": "One",
-        "name": "Ana Souza",
+    [sent] = told
+    assert sent["subject"] == sent["title"] == "New account in One"
+    assert sent["text"] == "Ana Souza just registered."
+    assert sent["parts"][0]["title"] == "Ana Souza"
+    assert sent["idempotency_key"].startswith("signup:")
+    assert {key: sent[key] for key in WHAT.values()} == {
         "email": email,
-        "method": "password",
-        "linked": [],
-        "other_apps": [],
-        "is_email_confirmed": False,
-        "language": "pt-BR",
-        "ip": "203.0.113.7",
+        "app": "One",
+        "method": "Email and password of the app",
+        "linked": "None",
+        "other_apps": "None",
+        "confirmed": "Not yet",
         "location": "São Paulo, SP, BR",
+        "ip": "203.0.113.7",
         "device": "Chrome, Android",
+        "language": "pt-BR",
     }
 
 
 async def test_what_the_app_doesnt_say_isnt_known(servers, email, told):
     await register(servers[0], email, {})
-    assert (told[0]["ip"], told[0]["location"], told[0]["device"]) == (None,) * 3
+    assert {told[0][key] for key in ("ip", "location", "device")} == {"Not known"}
 
 
-async def test_an_arta_account_and_the_ones_that_it_opens(servers, person, email, told):
+async def test_only_new_accounts_are_told(servers, person, email, told):
     # The ARTA one, of `person`, came before `told`
     one, two = servers
     ticket = (await one.open(person)).json()["ticket"]
     assert told == []
     await one.go_on("create", ticket=ticket)
     [first] = told
-    assert (first["method"], first["linked"]) == ("arta", ["arta"])
-    assert (first["other_apps"], first["is_email_confirmed"]) == (
-        ["ARTA account"],
-        True,
-    )
-    # Opening it again isn't a new account
+    assert (first["method"], first["linked"]) == ("ARTA account", "ARTA account")
+    assert (first["other_apps"], first["confirmed"]) == ("ARTA account", "Yes")
     await one.open(person)
-    assert len(told) == 1
-    # In the other app it had a password, and is connected later
+    # In the other app it had a password, and connecting it isn't a new account
     await two.register(email, NEW_PASSWORD)
     ticket = (await two.open(person)).json()["ticket"]
     await two.go_on("connect", ticket=ticket, password=NEW_PASSWORD)
-    before, after = told[1:]
-    assert before["account"] == after["account"]
-    assert (before["linked"], after["linked"]) == ([], ["arta"])
-    assert after["method"] == "password"
-    assert after["other_apps"] == ["ARTA account", "One"]
+    assert [sent["app"] for sent in told] == ["One", "Two"]
+    assert told[1]["other_apps"] == "ARTA account, One"
 
 
 async def test_the_site_of_the_arta_account(browser, email, told, monkeypatch):
@@ -115,13 +127,36 @@ async def test_the_site_of_the_arta_account(browser, email, told, monkeypatch):
     # Only the server of an app can say this
     monkeypatch.setitem(browser.headers, "X-Person-IP", "1.1.1.1")
     await sign_up(browser, email)
-    [account] = told
-    assert (account["app"], account["app_name"]) == ("arta", "ARTA account")
-    assert (account["location"], account["device"]) == (
-        "São Paulo, BR",
-        "Chrome, Android",
-    )
-    assert account["ip"] != "1.1.1.1"
+    [sent] = told
+    assert sent["subject"] == "New account in ARTA account"
+    assert (sent["location"], sent["device"]) == ("São Paulo, BR", "Chrome, Android")
+    assert sent["ip"] != "1.1.1.1"
+
+
+async def test_the_backoffice_turns_them_on_and_off(servers, office, email, told):
+    async def turn(is_on):
+        given = {"signups": is_on, "by": "arta:ada"}
+        return await office.ask("PUT", "/alerts", json=given)
+
+    assert (await turn(False)).json() == {"signups": False}
+    assert (await office.ask("GET", "/alerts")).json() == {"signups": False}
+    assert (await register(servers[0], email)).status_code == 200
+    assert told == []
+    assert (await turn(True)).json() == {"signups": True}
+    await register(servers[1], email)
+    assert len(told) == 1
+
+
+async def test_only_the_backoffice_changes_it(servers, office):
+    given = {"signups": False, "by": "arta:ada"}
+    for caller in (Caller(office.client), Caller(office.client, "wrong")):
+        for method in ("GET", "PUT"):
+            answer = await caller.ask(method, "/alerts", json=given)
+            assert answer.status_code == 403
+    answer = await servers[0].client.put("/alerts", json=given, headers=servers[0].key)
+    assert answer.status_code == 403
+    wrong = await office.ask("PUT", "/alerts", json={"signups": "maybe", "by": "x"})
+    assert wrong.status_code == 422
 
 
 async def test_a_refused_account_isnt_told(servers, email, told):
@@ -142,23 +177,3 @@ async def test_the_account_is_created_when_telling_fails(
     monkeypatch.setattr(signup_service, "_send", fail)
     assert (await register(servers[0], email)).status_code == 200
     assert await servers[0].token(email)
-
-
-@pytest.mark.parametrize(
-    ("agent", "device"),
-    [
-        (ANDROID, "Chrome, Android"),
-        (
-            "Mozilla/5.0 (iPhone; CPU iPhone OS 26 like Mac OS X) Safari/604",
-            "Safari, iPhone",
-        ),
-        (
-            "Mozilla/5.0 (Windows NT 10.0) Chrome/140 Safari/537 Edg/140",
-            "Edge, Windows",
-        ),
-        ("curl/8.9", "curl/8.9"),
-        ("", None),
-    ],
-)
-def test_devices(agent, device):
-    assert device_of(agent) == device

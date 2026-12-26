@@ -32,7 +32,6 @@ async def _enter(project, user: User) -> ExternalOpened:
 async def open_with(
     project: CurrentProject,
     given: ExternalCode,
-    visitor: CurrentVisitor,
     authorization: str = Header(""),
 ) -> ExternalOpened:
     """
@@ -47,8 +46,6 @@ async def open_with(
         given.code, given.code_verifier, given.redirect_uri, current
     )
     if opened.user:
-        if current:
-            await SignupService.tell(project, opened.user, visitor)
         return await _enter(project, opened.user)
     return ExternalOpened(
         missing=opened.missing, ticket=opened.ticket, email=opened.email
@@ -68,10 +65,8 @@ async def create(
 async def connect(
     project: CurrentProject,
     given: ExternalTicketAndPassword,
-    visitor: CurrentVisitor,
 ) -> ExternalOpened:
     user = await ExternalService(project).connect(given.ticket, given.password.strip())
-    await SignupService.tell(project, user, visitor)
     return await _enter(project, user)
 
 

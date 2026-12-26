@@ -13,13 +13,11 @@ flowchart LR
     project -->|"logins and accounts, with the key of the project"| sso["ARTA.SSO<br/><i>FastAPI, this repository</i>"]
     sso --> database[("PostgreSQL<br/><i>accounts</i>")]
     sso --> redis[("Redis<br/><i>logins and counts of attempts</i>")]
-    sso -->|"links to confirm and reset"| notifications["ARTA.Notifications"]
-    sso -->|"each new account"| alerts["ARTA.Alerts"]
+    sso -->|"links to confirm and reset, and each new account"| notifications["ARTA.Notifications"]
     person -->|"ARTA account"| site["Site of the ARTA account<br/><i>this repository, with SITE_URL</i>"]
     site --> database
     site --> redis
     site --> notifications
-    site --> alerts
     site -->|"who is this person?"| providers["Google and Apple"]
 ```
 
@@ -43,7 +41,6 @@ flowchart TD
     auth --> links["EmailLinkService<br/><i>links that work once</i>"]
     users --> userService["UserService"]
     users --> signupService["SignupService<br/><i>tells about each new account</i>"]
-    signupService --> alerts["ARTA.Alerts"]
     authService --> sessions["SessionService<br/><i>which logins work</i>"]
     links --> notificationService["NotificationService"]
     authService --> database[("PostgreSQL")]
@@ -52,9 +49,10 @@ flowchart TD
     sessions --> redis[("Redis")]
     limits --> redis
     notificationService --> notifications["ARTA.Notifications"]
+    signupService --> notifications
 ```
 
-Who the person is (address, place and device) comes from the server of the app, in headers of its own, or from Vercel in the site. It goes only to ARTA.Alerts, and isn't kept here.
+Who the person is (address, place and device) comes from the server of the app, in headers of its own, or from Vercel in the site. It only goes in the email about the new account, and isn't kept. That email goes out during the sign-up, after the account is saved, so nothing runs in the background. The backoffice turns it off (`switches`).
 
 The site has the same services, with pages in the place of the entrypoints:
 

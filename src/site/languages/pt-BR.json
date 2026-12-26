@@ -84,7 +84,7 @@
           "Seus logins abertos, por até 8 horas.",
           "Quantas vezes cada endereço de internet e e-mail tentou algo, por até 1 hora, para impedir ataques. Ali o endereço e o e-mail não são legíveis.",
           "Os links dos e-mails, por 1 hora para escolher uma senha e 24 horas para confirmar.",
-          "Quando você cria uma conta, quem cuida da ARTA pode receber um e-mail com seu nome, e-mail, endereço de internet, local aproximado e tipo de dispositivo, para perceber abusos. Nosso sistema apaga a cópia dele assim que esse e-mail é enviado."
+          "Quando você cria uma conta, quem cuida da ARTA pode receber um e-mail com seu nome, e-mail, endereço de internet, local aproximado e tipo de dispositivo, para perceber abusos. Nosso sistema não guarda cópia desse e-mail."
         ]
       },
       {

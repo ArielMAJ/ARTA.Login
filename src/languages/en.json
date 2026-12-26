@@ -1,0 +1,28 @@
+{
+  "subject": "New account in {app}",
+  "text": "{name} just registered.",
+  "ending": "You get this because you take care of ARTA. The Alerts page of the backoffice turns these emails off.",
+  "methods": {
+    "password": "Email and password of the app",
+    "arta": "ARTA account",
+    "google": "Google",
+    "github": "GitHub",
+    "apple": "Apple"
+  },
+  "fields": {
+    "email": "Email",
+    "app": "App",
+    "method": "Registered with",
+    "linked": "Connected accounts",
+    "other_apps": "Same email also in",
+    "confirmed": "Email confirmed",
+    "location": "Location",
+    "ip": "IP address",
+    "device": "Device",
+    "language": "Language"
+  },
+  "yes": "Yes",
+  "no": "Not yet",
+  "none": "None",
+  "unknown": "Not known"
+}
