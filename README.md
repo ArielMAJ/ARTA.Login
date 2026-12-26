@@ -161,7 +161,7 @@ An app that keeps its accounts here doesn't need a library. Its server sends the
 | `POST /auth/external/create` | `missing: "account"`: creates it, with the `ticket`. `is_email_sent` says if the link to confirm it went out |
 | `POST /auth/external/connect` | `missing: "password"`: the email already has an account in the app. `ways` says how to show that it is theirs. Connects both, with the `ticket` and one proof: `password`, `email_code`, or `login` with the answer of a login that already opens it (`code`, `code_verifier`, `redirect_uri`) |
 | `POST /auth/external/code` | Sends the code of `email_code` to the email of the account, with the `ticket` |
-| `GET /auth/external`, `POST /auth/external/disconnect` | What is connected to the account that is logged in |
+| `GET /auth/external`, `POST /auth/external/disconnect` | What is connected to the account that is logged in. Each one can be disconnected while the account has another way in: a password, or another one that is on in the app. The last one answers 409 (`only_login`) |
 
 - `open` with a login in the request connects the other account to it.
 - An email alone never opens an account that already exists.
