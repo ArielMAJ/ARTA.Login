@@ -7,6 +7,7 @@ from fastapi_async_sqlalchemy import db
 from sqlalchemy import update
 
 from src.database.models.users import User
+from src.services.external_service import ExternalService
 from src.utils import rate_limits, redis_client
 from tests.e2e.entrypoints.test_email_links import PASSWORD
 from tests.e2e.site.test_external import set_rules
@@ -269,3 +270,52 @@ async def test_a_blocked_account_is_not_connected(servers, browser, gmail, accou
             update(User).where(User.id == account["id"]).values(is_blocked=True)
         )
     assert (await one.go_on("code", ticket=ticket)).status_code == 400
+
+
+async def leave(server, token, provider):
+    body = {"provider": provider}
+    return await server.ask("POST", "/auth/external/disconnect", token, json=body)
+
+
+async def test_one_of_many_can_leave_without_a_password(servers, browser, gmail):
+    one, _ = servers
+    opened = (await one.open(browser, "google", sub="g-1", email=gmail)).json()
+    made = await one.go_on("create", ticket=opened["ticket"])
+    token = made.json()["access_token"]
+    joined = await one.open(browser, "apple", token, sub="a-1", email=gmail)
+    token = joined.json()["access_token"]
+
+    # One that the admin turned off doesn't open the account, so it doesn't count
+    await set_rules(one, login_methods=["google"])
+    assert (await leave(one, token, "google")).status_code == 409
+    await set_rules(one, login_methods=["google", "apple"])
+
+    assert (await leave(one, token, "google")).status_code == 204
+    kept = await leave(one, token, "apple")
+    assert kept.status_code == 409
+    assert kept.json()["detail"][0]["type"] == "only_login"
+    shown = (await one.ask("GET", "/auth/external", token)).json()
+    assert shown == {"providers": ["apple"], "has_password": False}
+    again = (await one.open(browser, "apple", sub="a-1", email=gmail)).json()
+    assert again["access_token"]
+
+
+async def test_the_last_two_do_not_leave_together(servers, browser, gmail, monkeypatch):
+    one, _ = servers
+    read = ExternalService.providers_of
+
+    async def slowly(user):
+        found = await read(user)
+        await asyncio.sleep(0.3)  # Time for the other request to read the same
+        return found
+
+    opened = (await one.open(browser, "google", sub="g-1", email=gmail)).json()
+    made = await one.go_on("create", ticket=opened["ticket"])
+    token = made.json()["access_token"]
+    joined = await one.open(browser, "apple", token, sub="a-1", email=gmail)
+    token = joined.json()["access_token"]
+    monkeypatch.setattr(ExternalService, "providers_of", staticmethod(slowly))
+    answers = await asyncio.gather(
+        leave(one, token, "google"), leave(one, token, "apple")
+    )
+    assert sorted(answer.status_code for answer in answers) == [204, 409]

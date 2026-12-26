@@ -15,7 +15,7 @@ from urllib.parse import urlencode
 from fastapi_async_sqlalchemy import db
 from loguru import logger
 from pydantic import BaseModel, Field
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 
 from src.configs.envs import Config
@@ -444,10 +444,18 @@ class ExternalService:
 
     async def disconnect(self, user: User, provider: str) -> None:
         """Never the only way that the person has to come back."""
-        if (
-            not user.has_password
-            or LoginMethod.PASSWORD not in self.project.login_methods
-        ):
+        # One at a time, or two at once would take the last two
+        await db.session.execute(
+            select(User.id).where(User.id == user.id).with_for_update()
+        )
+        on = self.project.login_methods
+        has_password = user.has_password and LoginMethod.PASSWORD in on
+        others = [
+            one
+            for one in await self.providers_of(user)
+            if one != provider and one in on
+        ]
+        if not has_password and not others:
             raise OnlyLoginException()
         await db.session.execute(
             delete(Identity).where(
