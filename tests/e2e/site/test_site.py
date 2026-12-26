@@ -293,6 +293,36 @@ async def test_only_apps_with_the_arta_login_show_up(browser, email):
             await db.session.execute(delete(App))
 
 
+async def test_only_admins_see_the_backoffice(open_browser, email, monkeypatch):
+    admin, other = open_browser(), open_browser()
+    await sign_up(admin, email)
+    await sign_up(other, "other" + email)
+    try:
+        async with db(commit_on_exit=True):
+            for slug, name in (("backoffice", "ARTA Backoffice"), ("shop", "Shop")):
+                await AppService.register(slug, name, f"https://{slug}.test", ["arta"])
+            found = await User.get(email=email, app_id=None)
+        # Without the setting, nobody
+        assert "Backoffice" not in (await admin.get("/")).text
+        monkeypatch.setattr(Config, "ADMIN_IDS", (str(found.public_id),))
+        page = (await admin.get("/")).text
+        # Apart, and after the others even if its name comes first
+        assert page.index("Shop") < page.index("<hr>") < page.index("ARTA Backoffice")
+        page = (await other.get("/")).text
+        assert "Shop" in page and "Backoffice" not in page and "<hr>" not in page
+        # With nothing else to show, there is no line and nothing to explain
+        async with db(commit_on_exit=True):
+            await (await App.get(slug="shop")).update(is_active=False)
+        page = (await admin.get("/")).text
+        assert "ARTA Backoffice" in page and "<hr>" not in page
+        words = WORDS["en"]["no_apps"].split(".")[0]
+        assert words not in page and words in (await other.get("/")).text
+    finally:
+        async with db(commit_on_exit=True):
+            await db.session.execute(delete(User).where(User.app_id.is_not(None)))
+            await db.session.execute(delete(App))
+
+
 def test_no_word_has_the_name_of_something_of_the_templates():
     """`a.keys` shows a piece of Python, and not the word."""
 

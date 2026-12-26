@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "arta-sso"
-version = "2.17.1"
+version = "2.18.0"
 description = "One login for any project."
 authors = ["ArielMAJ <ariel.maj@hotmail.com>"]
 readme = "README.md"
