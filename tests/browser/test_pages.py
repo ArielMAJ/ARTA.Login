@@ -5,7 +5,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from tests.browser.conftest import COMPUTER, PHONE
+from tests.browser.conftest import COMPUTER, PHONE, Mailbox
 
 PASSWORD = "First-password-1!"
 NEW_PASSWORD = "Second-password-2!"
@@ -36,6 +36,44 @@ def test_sign_up_confirm_and_log_out(open_page, link, email, size):
 
     page.get_by_role("button", name="Log out").click()
     expect(page).to_have_url(re.compile("/login$"))
+
+
+def test_a_new_account_whose_email_was_not_sent(open_page, link, email):
+    Mailbox.refused.add(email)
+    page = open_page()
+    sign_up(page, email)
+    failed = page.get_by_role("alert").filter(has_text="could not be sent")
+    expect(failed).to_be_visible()
+    expect(page.get_by_text("Use the link sent to")).to_have_count(0)
+    page.get_by_role("button", name="Resend").click()
+    expect(failed).to_be_visible()
+
+    Mailbox.refused.discard(email)
+    page.get_by_role("button", name="Resend").click()
+    expect(page.get_by_role("status")).to_contain_text("Email sent")
+    expect(failed).to_have_count(0)
+    page.goto(link("confirm-email", email))
+    page.get_by_role("button", name="Confirm email").click()
+    expect(page.get_by_role("heading", name="Your email is confirmed")).to_be_visible()
+
+
+@pytest.mark.parametrize(
+    ("locale", "text"),
+    [
+        ("en-US", "The email could not be sent."),
+        ("pt-BR", "Não foi possível enviar o e-mail."),
+        ("es-ES", "No se pudo enviar el correo."),
+    ],
+)
+def test_a_new_password_while_no_email_goes(
+    open_page, email, monkeypatch, locale, text
+):
+    monkeypatch.setattr(Mailbox, "is_down", True)
+    page = open_page(locale=locale)
+    page.goto("/forgot-password")
+    page.locator("input[name=email]").fill(email)
+    page.locator("main form button, form button.main").first.click()
+    expect(page.get_by_role("alert")).to_contain_text(text)
 
 
 def test_reset_the_password_and_change_the_language_midway(open_page, link, email):

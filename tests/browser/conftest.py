@@ -20,21 +20,25 @@ COMPUTER = {"width": 1280, "height": 800}
 
 class Mailbox(BaseHTTPRequestHandler):
     emails: list[dict] = []
+    refused: set[str] = set()
+    """Addresses whose emails can't be sent now"""
+    is_down = False
 
     def do_POST(self):
         size = int(self.headers["Content-Length"])
         sent = json.loads(self.rfile.read(size))
         # The others are for who takes care of the platform
-        if self.path == "/emails":
+        is_refused = sent.get("to") in self.refused
+        if self.path == "/emails" and not is_refused:
             self.emails.append(sent)
-        self.send_response(200)
+        self.send_response(502 if is_refused else 200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
         self.wfile.write(b"{}")
 
     def do_GET(self):
         """If it is working, which is asked before some emails."""
-        self.send_response(200)
+        self.send_response(503 if self.is_down else 200)
         self.end_headers()
 
     def log_message(self, *_):

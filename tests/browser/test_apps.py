@@ -16,7 +16,7 @@ from uuid import uuid4
 import pytest
 from playwright.sync_api import expect
 
-from tests.browser.conftest import COMPUTER, PHONE
+from tests.browser.conftest import COMPUTER, PHONE, Mailbox
 from tests.browser.test_pages import PASSWORD, sign_up
 
 
@@ -134,6 +134,27 @@ def test_a_new_person_comes_from_an_app_and_goes_back(
     page.get_by_label("Password", exact=True).fill(PASSWORD)
     page.get_by_role("button", name="Log in").click()
     expect(page.get_by_role("heading", name="Hello Ana Souza")).to_be_visible()
+
+
+def test_an_email_that_was_not_sent_keeps_the_app(app, open_page, link, email):
+    Mailbox.refused.add(email)
+    page = open_page()
+    page.goto(f"{app}/login")
+    page.get_by_role("link", name="Create account").click()
+    page.get_by_label("Full name").fill("Ana Souza")
+    page.get_by_label("Email").fill(email)
+    page.get_by_label("Password", exact=True).fill(PASSWORD)
+    page.get_by_role("button", name="Create account").click()
+    expect(page.get_by_role("alert")).to_contain_text("could not be sent")
+    expect(page.get_by_text("To continue to Pretend")).to_be_visible()
+
+    Mailbox.refused.discard(email)
+    page.get_by_role("button", name="Resend").click()
+    expect(page.get_by_role("status")).to_contain_text("Email sent")
+    page.goto(link("confirm-email", email))
+    page.get_by_role("button", name="Confirm email").click()
+    page.get_by_role("link", name="Continue to Pretend").click()
+    expect(page.get_by_text("will receive your name")).to_be_visible()
 
 
 def test_saying_no_goes_back(app, open_page, link, email):
