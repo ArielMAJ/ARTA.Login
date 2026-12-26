@@ -6,8 +6,9 @@ import httpx
 import pytest
 
 from src.configs.envs import Config
+from src.entrypoints import alerts
 from src.languages import LANGUAGES
-from src.services import signup_service
+from src.services import owner_service, signup_service
 from src.services.notification_service import NotificationService
 from tests.e2e.entrypoints.test_projects import Caller, apps, database, office
 from tests.e2e.site.test_external import person, servers
@@ -58,9 +59,11 @@ def told(monkeypatch):
         emails.append({**body, **{WHAT[row]: value for row, value in part["rows"]}})
         return httpx.Response(200)
 
-    monkeypatch.setattr(signup_service, "_send", send)
+    monkeypatch.setattr(owner_service, "_post", send)
     # A switch of only this test
-    monkeypatch.setattr(signup_service, "SIGNUP_EMAILS", uuid4().hex)
+    switch = uuid4().hex
+    for module in (signup_service, alerts):
+        monkeypatch.setattr(module, "SIGNUP_EMAILS", switch)
     monkeypatch.setattr(NotificationService, "settings_of", lambda _: None)
     monkeypatch.setattr(Config.NOTIFICATIONS, "URL", "http://mail")
     monkeypatch.setattr(Config.NOTIFICATIONS, "API_KEY", "key")
@@ -83,7 +86,7 @@ async def test_an_account_with_a_password(servers, email, told):
     assert sent["text"] == "Ana Souza just registered."
     assert sent["parts"][0]["title"] == "Ana Souza"
     assert sent["idempotency_key"].startswith("signup:")
-    assert {key: sent[key] for key in WHAT.values()} == {
+    assert {key: sent[key] for key in WHAT.values() if key != "limit"} == {
         "email": email,
         "app": "One",
         "method": "Email and password of the app",
@@ -138,11 +141,11 @@ async def test_the_backoffice_turns_them_on_and_off(servers, office, email, told
         given = {"signups": is_on, "by": "arta:ada"}
         return await office.ask("PUT", "/alerts", json=given)
 
-    assert (await turn(False)).json() == {"signups": False}
-    assert (await office.ask("GET", "/alerts")).json() == {"signups": False}
+    assert (await turn(False)).json()["signups"] is False
+    assert (await office.ask("GET", "/alerts")).json()["signups"] is False
     assert (await register(servers[0], email)).status_code == 200
     assert told == []
-    assert (await turn(True)).json() == {"signups": True}
+    assert (await turn(True)).json()["signups"] is True
     await register(servers[1], email)
     assert len(told) == 1
 
@@ -174,6 +177,6 @@ async def test_the_account_is_created_when_telling_fails(
             raise answer
         return answer
 
-    monkeypatch.setattr(signup_service, "_send", fail)
+    monkeypatch.setattr(owner_service, "_post", fail)
     assert (await register(servers[0], email)).status_code == 200
     assert await servers[0].token(email)

@@ -1383,7 +1383,7 @@ version = "2.18.2"
 description = "A minimal low-level HTTP client."
 optional = false
 python-versions = ">=3.11"
-groups = ["dev"]
+groups = ["main", "dev"]
 markers = "sys_platform != \"emscripten\""
 files = [
     {file = "httpcore2-2.18.2-py3-none-any.whl", hash = "sha256:cd1679a427a9ae15145b8c5489d38f1a2e3eaf800c6172ad5047c4eb0fececf9"},
@@ -1559,7 +1559,7 @@ version = "2.18.2"
 description = "The next generation HTTP client."
 optional = false
 python-versions = ">=3.11"
-groups = ["dev"]
+groups = ["main", "dev"]
 files = [
     {file = "httpx2-2.18.2-py3-none-any.whl", hash = "sha256:fd5a5442460e9ee9ca8c20cb8a804353a6405b53ede0deb63eecc530e357acc9"},
     {file = "httpx2-2.18.2.tar.gz", hash = "sha256:2efbda213d2f2d3dc92516b7269b18f038fde2abdaaec9a57f14fa169fee22db"},
@@ -1587,7 +1587,7 @@ version = "1.0"
 description = "httpx2 transports for Emscripten/Pyodide, backed by the JavaScript fetch API."
 optional = false
 python-versions = ">=3.12"
-groups = ["dev"]
+groups = ["main", "dev"]
 markers = "sys_platform == \"emscripten\""
 files = [
     {file = "httpx2_jsfetch-1.0-py3-none-any.whl", hash = "sha256:cb916b707601e69a07721aabc8f3f6659be3a6893bc1ff5c6f9e02241df2da32"},
@@ -3148,7 +3148,7 @@ version = "0.10.5"
 description = "Verify certificates using native system trust stores"
 optional = false
 python-versions = ">=3.10"
-groups = ["dev"]
+groups = ["main", "dev"]
 markers = "sys_platform != \"emscripten\""
 files = [
     {file = "truststore-0.10.5-py3-none-any.whl", hash = "sha256:9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c"},
@@ -3309,6 +3309,87 @@ files = [
 dev = ["Cython (>=3.1,<4.0)", "packaging (>=20)", "setuptools (>=60)"]
 docs = ["Sphinx (>=4.1.2,<4.2.0)", "sphinx_rtd_theme (>=0.5.2,<0.6.0)", "sphinxcontrib-asyncio (>=0.3.0,<0.4.0)"]
 test = ["aiohttp (>=3.10.5)", "flake8 (>=6.1,<7.0)", "mypy (>=0.800)", "psutil", "pyOpenSSL (>=26.4.0,<26.5.0)", "pycodestyle (>=2.11.0,<2.12.0)"]
+
+[[package]]
+name = "vercel-cache"
+version = "0.9.1"
+description = "Runtime cache helpers for Vercel Python applications"
+optional = false
+python-versions = ">=3.11"
+groups = ["main"]
+files = [
+    {file = "vercel_cache-0.9.1-py3-none-any.whl", hash = "sha256:8625ae570862b79cff977758c9ae2f2fc4670ad1e2857df5575aeeee8229be78"},
+    {file = "vercel_cache-0.9.1.tar.gz", hash = "sha256:f028bc9a46fc432fe119485b2b4b1b206596c88736b39abb9146b80dd19a2eb0"},
+]
+
+[package.dependencies]
+httpx2 = ">=2"
+vercel-headers = ">=0.8.0"
+vercel-internal-telemetry = ">=0.9.2"
+
+[[package]]
+name = "vercel-context"
+version = "0.1.0"
+description = "Vercel Function runtime helpers and system environment parsing"
+optional = false
+python-versions = ">=3.11"
+groups = ["main"]
+files = [
+    {file = "vercel_context-0.1.0-py3-none-any.whl", hash = "sha256:c8193aabdce0b4fa222cbca39cc265ab5016fbc38e1625124ebc48430a6715da"},
+    {file = "vercel_context-0.1.0.tar.gz", hash = "sha256:5f63d9906ab6bb985f4ab2d70339a0aa816025ea2296aacfde263278a81f814b"},
+]
+
+[package.dependencies]
+vercel-cache = ">=0.9.1"
+vercel-headers = ">=0.8.0"
+
+[[package]]
+name = "vercel-headers"
+version = "0.8.0"
+description = "Request header helpers for Vercel Python applications"
+optional = false
+python-versions = ">=3.11"
+groups = ["main"]
+files = [
+    {file = "vercel_headers-0.8.0-py3-none-any.whl", hash = "sha256:b565d966a4aff1a85410eed5f47e1edfa4c83a6d6b1870477d43bd78d16f16d5"},
+    {file = "vercel_headers-0.8.0.tar.gz", hash = "sha256:6cf3aa1cb34772c3c708db80dba86127dfffb683158459ea1ec193c3edd2d9c1"},
+]
+
+[[package]]
+name = "vercel-internal-telemetry"
+version = "0.9.2"
+description = "Internal telemetry helpers for Vercel Python packages"
+optional = false
+python-versions = ">=3.11"
+groups = ["main"]
+files = [
+    {file = "vercel_internal_telemetry-0.9.2-py3-none-any.whl", hash = "sha256:57e8832af276dc0908ffdbf72b7eda2f37a0a2c88e4d501b666e483596f79d62"},
+    {file = "vercel_internal_telemetry-0.9.2.tar.gz", hash = "sha256:090b9a3920d0c85295400295306eddb42669e7da5d2fc3b95d720adff1568e52"},
+]
+
+[package.dependencies]
+httpx2 = ">=2"
+vercel-oidc = ">=0.13.1"
+
+[[package]]
+name = "vercel-oidc"
+version = "0.13.1"
+description = "OIDC helpers for Vercel Python applications"
+optional = false
+python-versions = ">=3.11"
+groups = ["main"]
+files = [
+    {file = "vercel_oidc-0.13.1-py3-none-any.whl", hash = "sha256:f32c29e95ad7cd4ac12a32fa89c946fcff732bb844e69a4f922df784cde388c6"},
+    {file = "vercel_oidc-0.13.1.tar.gz", hash = "sha256:83bba2990e367187c5b0ebd16c037d0b03d63bad35eafb9fb4a7411275a1fdc1"},
+]
+
+[package.dependencies]
+anyio = ">=4.11.0,<5"
+httpx2 = ">=2"
+vercel-headers = ">=0.8.0"
+
+[package.extras]
+verify = ["cryptography (>=48.0.1)", "pyjwt[crypto] (>=2.13.0,<3)"]
 
 [[package]]
 name = "virtualenv"
@@ -3639,4 +3720,4 @@ test = ["pytest"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.12"
-content-hash = "08f874bdd65a0eca34a9e781fc9ff71fb4434fc4bab53896123efbe97de1dff2"
+content-hash = "76ca768ac68eb689d82c444fed6986b8b0016f5edc954e63c92bdd50d7dc0a78"

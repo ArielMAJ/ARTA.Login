@@ -13,7 +13,7 @@ flowchart LR
     project -->|"logins and accounts, with the key of the project"| sso["ARTA.SSO<br/><i>FastAPI, this repository</i>"]
     sso --> database[("PostgreSQL<br/><i>accounts</i>")]
     sso --> redis[("Redis<br/><i>logins and counts of attempts</i>")]
-    sso -->|"links to confirm and reset, and each new account"| notifications["ARTA.Notifications"]
+    sso -->|"links to confirm and reset, new accounts, limits reached"| notifications["ARTA.Notifications"]
     person -->|"ARTA account"| site["Site of the ARTA account<br/><i>this repository, with SITE_URL</i>"]
     site --> database
     site --> redis
@@ -49,10 +49,18 @@ flowchart TD
     sessions --> redis[("Redis")]
     limits --> redis
     notificationService --> notifications["ARTA.Notifications"]
-    signupService --> notifications
+    signupService --> ownerService["OwnerService<br/><i>emails to who takes care of it, after the answer</i>"]
+    userService --> limitService["LimitService<br/><i>an app is full</i>"]
+    sessions --> limitService
+    limitService --> ownerService
+    ownerService --> notifications
 ```
 
-Who the person is (address, place and device) comes from the server of the app, in headers of its own, or from Vercel in the site. It only goes in the email about the new account, and isn't kept. That email goes out during the sign-up, after the account is saved, so nothing runs in the background. The backoffice turns it off (`switches`).
+Who the person is (address, place and device) comes from the server of the app, in headers of its own, or from Vercel in the site. It only goes in the email about the new account, and isn't kept.
+
+`LimitService` tells when an app reaches its limit of accounts or of people logged in. The sign-up and the login already count when there is a limit, so only the one that takes the last place, or is refused, calls it. Redis remembers for a day what was told.
+
+Both hand the email to `afterwards`: on Vercel, the person gets the answer and the function goes on only until the email is sent. It is part of that request, and no worker or schedule stays running. The backoffice turns each kind off (`switches`).
 
 The site has the same services, with pages in the place of the entrypoints:
 

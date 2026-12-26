@@ -4,6 +4,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from src.database.models.model_base import ModelBase
 
 SIGNUP_EMAILS = "signup_emails"
+LIMIT_EMAILS = "limit_emails"
 
 
 class Switch(ModelBase):
