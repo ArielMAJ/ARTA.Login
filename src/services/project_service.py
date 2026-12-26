@@ -19,7 +19,7 @@ from src.schemas.projects import (
     ProjectIn,
     ProjectOut,
 )
-from src.services.app_service import READY, AppService, WrongApp
+from src.services.app_service import WITH_REDIRECT, AppService, WrongApp, ready
 
 MOST_KEYS = 5
 NEWEST = 20
@@ -38,7 +38,7 @@ class ProjectService:
                 url=app.app_url,
                 is_active=app.is_active,
                 methods=app.login_methods,
-                ready=[method.value for method in LoginMethod if method in READY],
+                ready=[method.value for method in LoginMethod if method in ready()],
                 redirects=app.redirect_uris,
                 login_url=app.login_url or "",
                 keys=[_key(key) for key in keys.get(app.id, [])],
@@ -61,11 +61,11 @@ class ProjectService:
     async def change(app: App, new: ProjectChange) -> None:
         """All of it is right, or nothing changes."""
         # Before anything is saved
-        if not new.methods or not set(new.methods) <= READY:
+        if not new.methods or not set(new.methods) <= ready():
             raise WrongApp("methods", "Choose at least one type that is ready")
         redirects = [uri.strip() for uri in new.redirects if uri.strip()]
-        if LoginMethod.ARTA in new.methods and not redirects:
-            raise WrongApp("redirects", "The ARTA login has nowhere to go back to")
+        if WITH_REDIRECT & set(new.methods) and not redirects:
+            raise WrongApp("redirects", "These logins have nowhere to go back to")
         methods = list(app.login_methods)
         details = (app.name, app.app_url, app.redirect_uris, app.login_url)
         await AppService.set_details(

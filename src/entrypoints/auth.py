@@ -8,11 +8,11 @@ from src.configs.projects import LoginMethod
 from src.database.models.users import User
 from src.exceptions.http_exceptions import CredentialsException
 from src.schemas.auth import (
-    ArtaLogin,
     EmailIn,
     LinkToken,
     LoginMethodsOut,
     NewPassword,
+    PlaceToLogIn,
     Token,
     VerifyTokenResponse,
 )
@@ -55,10 +55,21 @@ async def login_for_access_token(
 async def get_login_methods(project: CurrentProject) -> LoginMethodsOut:
     """The types of login that the app shows, as an admin can change them."""
     site = Config.ARTA_SITE_URL
-    if not (site and project.app_id and LoginMethod.ARTA in project.login_methods):
+    if not (site and project.app_id):
         return LoginMethodsOut(methods=project.login_methods)
-    arta = ArtaLogin(authorize_url=f"{site}/oauth/authorize", client_id=project.id)
-    return LoginMethodsOut(methods=project.login_methods, arta=arta)
+    places = {
+        LoginMethod.ARTA: "/oauth/authorize",
+        LoginMethod.GOOGLE: "/external/google",
+        LoginMethod.APPLE: "/external/apple",
+    }
+    return LoginMethodsOut(
+        methods=project.login_methods,
+        **{
+            method.value: PlaceToLogIn(authorize_url=site + path, client_id=project.id)
+            for method, path in places.items()
+            if method in project.login_methods
+        },
+    )
 
 
 @router.post("/logout", status_code=204)

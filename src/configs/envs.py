@@ -81,6 +81,24 @@ class NotificationsConfig:
     """Site with the pages that the links of the emails open"""
 
 
+class ProvidersConfig:
+    """
+    The site needs all of them. The API only needs the two ids, which are public, to know
+    what the backoffice can turn on.
+    """
+
+    GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+    GOOGLE_CLIENT_SECRET: str = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+    APPLE_CLIENT_ID: str = os.getenv("APPLE_CLIENT_ID", "").strip()
+    """The Services ID, and not the id of an app of a phone"""
+    APPLE_TEAM_ID: str = os.getenv("APPLE_TEAM_ID", "").strip()
+    APPLE_KEY_ID: str = os.getenv("APPLE_KEY_ID", "").strip()
+    APPLE_PRIVATE_KEY: str = (
+        os.getenv("APPLE_PRIVATE_KEY", "").replace("\\n", "\n").strip()
+    )
+    """What is inside the .p8 file, in many lines or in one with `\\n`"""
+
+
 class Config:
     """Base configuration."""
 
@@ -99,6 +117,7 @@ class Config:
     DATABASE: DatabaseConfig = DatabaseConfig()
     NOTIFICATIONS: NotificationsConfig = NotificationsConfig()
     AUTH: AuthConfig = AuthConfig()
+    PROVIDERS: ProvidersConfig = ProvidersConfig()
     SITE_URL: str = os.getenv("SITE_URL", "").rstrip("/")
     """Address of the pages of the ARTA account. With it, only they run, without the API"""
     ARTA_SITE_URL: str = os.getenv("ARTA_SITE_URL", "").rstrip("/")
