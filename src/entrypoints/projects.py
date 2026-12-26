@@ -10,6 +10,8 @@ from src.configs.projects import hash_key
 from src.database.models.apps import App
 from src.exceptions.http_exceptions import NotFoundException, UnknownProjectException
 from src.schemas.projects import (
+    AccountOut,
+    AccountsIn,
     ActiveIn,
     ByIn,
     ChangeOut,
@@ -86,6 +88,15 @@ async def turn(app: Known, new: ActiveIn) -> None:
 @router.get("/{project}/changes")
 async def get_changes(app: Known) -> list[ChangeOut]:
     return await ProjectService.changes(app)
+
+
+@router.post("/{project}/accounts/search")
+async def find_accounts(app: Known, given: AccountsIn) -> list[AccountOut]:
+    """
+    Other services only know the ids of the accounts. It is a POST so that no email goes
+    in an address.
+    """
+    return await ProjectService.accounts(app, given.ids, given.email.strip())
 
 
 @router.post("/{project}/keys", status_code=201)

@@ -57,6 +57,7 @@ async def test_only_the_backoffice_gets_in(client, apps, office, monkeypatch):
         ("PUT", f"/projects/{one.slug}"),
         ("PUT", f"/projects/{one.slug}/active"),
         ("GET", f"/projects/{one.slug}/changes"),
+        ("POST", f"/projects/{one.slug}/accounts/search"),
         ("POST", f"/projects/{one.slug}/keys"),
         ("POST", f"/projects/{one.slug}/keys/1/revoke"),
     ]
@@ -186,3 +187,29 @@ async def test_the_emails_are_of_the_app(shop, email, outbox):
     [sent] = outbox.emails
     assert sent["app"] == {"name": "Shop", "url": SITE}
     assert sent["link"].startswith(f"{SITE}/")
+
+
+async def test_whose_the_ids_are(office, shop, apps, email):
+    async def find(app="shop", **what):
+        path = f"/projects/{app}/accounts/search"
+        return await office.ask("POST", path, json=what)
+
+    mine = (await shop.register(email)).json()["id"]
+    other, _ = apps
+    await other.register(email)
+    account = {"id": mine, "name": "Ana Dias", "email": email}
+    found = (await find(ids=[mine])).json()
+    assert [(one["id"], one["email"]) for one in found] == [(mine, email)]
+    assert set(found[0]) == set(account)
+    # A part of the email, in any capitals
+    assert (await find(email=email[2:].upper())).json() == found
+    # The same id and the same email in another app are of someone else
+    of_other = (await find(other.slug, email=email)).json()
+    assert [one["id"] for one in of_other] != [mine]
+    assert (await find(other.slug, ids=[mine])).json() == []
+    # Nothing is not everyone, and neither is what a search can mean by itself
+    for what in ({}, {"email": " "}, {"email": "%"}, {"email": "_____"}):
+        assert (await find(**what)).json() == []
+    assert (await find("nobody", ids=[mine])).status_code == 404
+    for wrong in ({"ids": [0]}, {"ids": [1] * 101}, {"email": "\x00"}, {"x": 1}):
+        assert (await find(**wrong)).status_code == 422
