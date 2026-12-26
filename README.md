@@ -159,11 +159,16 @@ An app that keeps its accounts here doesn't need a library. Its server sends the
 | `GET /auth/methods` | With `arta`, `google` and `apple`, where to send the person and the `client_id` |
 | `POST /auth/external/open` | With `code`, `code_verifier` and `redirect_uri`. Answers with a token, or says what is `missing` and gives a `ticket` |
 | `POST /auth/external/create` | `missing: "account"`: creates it, with the `ticket` |
-| `POST /auth/external/connect` | `missing: "password"`: the email already has an account in the app. Connects both, with the `ticket` and its password |
+| `POST /auth/external/connect` | `missing: "password"`: the email already has an account in the app. `ways` says how to show that it is theirs. Connects both, with the `ticket` and one proof: `password`, `email_code`, or `login` with the answer of a login that already opens it (`code`, `code_verifier`, `redirect_uri`) |
+| `POST /auth/external/code` | Sends the code of `email_code` to the email of the account, with the `ticket` |
 | `GET /auth/external`, `POST /auth/external/disconnect` | What is connected to the account that is logged in |
 
 - `open` with a login in the request connects the other account to it.
 - An email alone never opens an account that already exists.
+- `ways` can be `password`, `email`, and `arta`, `google` or `apple`, which already open the account. They are only said to who surely has that email.
+- A code only works with the ticket that asked for it, once, and with few tries.
+- When nobody had confirmed the email of the account, connecting with a code, or choosing a password by email, takes out what opened it before. So nobody can make an account to wait for the owner of the email.
+- The owner is told by email (`login-connected`) each time that something is connected.
 - An account created this way has no password until the person chooses one, by asking to reset it.
 
 #### Google and Apple

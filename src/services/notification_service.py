@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Any
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -45,9 +46,10 @@ class NotificationService:
         template: str,
         to: str,
         name: str,
-        page: str,
+        page: str | None,
         expires_in_minutes: int | None,
         language: str | None,
+        **more: Any,
     ) -> None:
         """
         Fails if the email wasn't sent. Its link opens a page of the app of the project,
@@ -60,9 +62,10 @@ class NotificationService:
             "template": template,
             "to": to,
             "name": name,
-            "link": f"{settings.app_url}/{page}",
+            "link": None if page is None else f"{settings.app_url}/{page}",
             "expires_in_minutes": expires_in_minutes,
             "idempotency_key": str(uuid4()),
+            **more,
         }
         if language:
             body["language"] = language
