@@ -554,6 +554,7 @@ async def test_the_rules_of_who_gets_in_hold_here_too(servers, browser, gmail, w
     await set_rules(one, max_accounts=None)
     await one.enter(browser, where, **who)
     await set_rules(one, who_registers="nobody")
-    assert (await one.open(browser, where, **who)).json()["access_token"]
+    back = await one.open(browser, where, **who)
+    assert back.json()["access_token"]
     await set_rules(one, who_enters="list", allowed_emails=["a@example.com"])
     assert await why() == "not_allowed"

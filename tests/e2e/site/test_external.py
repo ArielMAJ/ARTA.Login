@@ -290,11 +290,13 @@ async def test_the_rules_hold_with_the_arta_account_too(servers, person, email):
     ticket = (await one.open(person)).json()["ticket"]
     done = await one.go_on("connect", ticket=ticket, password=NEW_PASSWORD)
     assert done.status_code == 200
-    assert (await one.open(person)).json()["access_token"]
+    back = await one.open(person)
+    assert back.json()["access_token"]
     await set_rules(one, who_enters="list", allowed_emails=["other@example.com"])
     out = await one.open(person)
     assert out.json()["detail"][0]["type"] == "not_allowed"
-    assert (await two.open(person)).json()["missing"] == "account"
+    elsewhere = await two.open(person)
+    assert elsewhere.json()["missing"] == "account"
 
 
 async def test_an_app_without_accounts_here(servers, person, email):

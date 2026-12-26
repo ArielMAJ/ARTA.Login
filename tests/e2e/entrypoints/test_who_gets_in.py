@@ -9,7 +9,7 @@ from tests.e2e.entrypoints.test_apps import Caller, apps, database, email
 from tests.e2e.entrypoints.test_email_links import outbox
 from tests.e2e.entrypoints.test_projects import WHAT, found, office, shop
 
-__all__ = ["apps", "database", "email", "office", "outbox", "shop"]
+__all__ = ["apps", "database", "email", "office", "outbox", "pytestmark", "shop"]
 pytestmark = pytest.mark.anyio
 
 
